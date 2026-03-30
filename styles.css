@@ -267,12 +267,227 @@ textarea { resize: vertical; min-height: 80px; }
 .demo-row .role { font-weight: 600; }
 .demo-row .cred { color: var(--text-muted); font-family: monospace; }
 
-/* ---- RESPONSIVE ---- */
-@media (max-width: 768px) {
-  .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+/* ---- HAMBURGER BUTTON ---- */
+.hamburger-btn {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--white);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- SIDEBAR OVERLAY ---- */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  top: var(--topnav-h);
+  background: rgba(0,0,0,0.45);
+  z-index: 85;
+  -webkit-tap-highlight-color: transparent;
+}
+.sidebar-overlay.open { display: block; }
+
+/* ---- RESPONSIVE — TABLET (<=1024px) ---- */
+@media (max-width: 1024px) {
+  /* Sidebar collapses */
+  .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
   .sidebar.open { transform: translateX(0); }
   .main-content { margin-left: 0; }
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+
+  /* Hamburger visible */
+  .hamburger-btn { display: inline-flex; }
+
+  /* KPI grid: 2 cols on tablet */
+  .kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+
+  /* Two-panel stacks */
+  .two-panel { grid-template-columns: 1fr; }
+
+  /* Tables scroll in container */
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+
+  /* Filter rows wrap */
+  .filter-row { flex-wrap: wrap; }
+  .filter-row input, .filter-row select { max-width: none; flex: 1 1 180px; }
+
+  /* Modals: ensure side padding */
+  .modal-overlay { padding: 16px; }
+
+  /* Admin KPI forced 2-col */
+  #admin-kpis { grid-template-columns: repeat(2, 1fr) !important; }
+
+  /* Sidebar nav links: tappable */
+  .sidebar nav a { padding: 14px 20px; min-height: 44px; }
+}
+
+/* ---- RESPONSIVE — MOBILE (<=640px) ---- */
+@media (max-width: 640px) {
+  /* Root sizing */
+  :root { --sidebar-w: 260px; }
+
+  /* Topnav tighter */
+  .topnav { padding: 0 12px; gap: 8px; }
+  .topnav-brand { font-size: 14px; flex: unset; }
+  .topnav-user { font-size: 12px; gap: 6px; margin-left: auto; }
+  .topnav-user strong { display: none; }
+  .btn-signout { padding: 4px 10px; font-size: 12px; min-height: 36px; }
+
+  /* Main content: tighter padding */
+  .main-content { padding: 14px 10px; }
+  .page-title { font-size: 17px; }
+  .page-subtitle { font-size: 12px; }
+
+  /* KPI grid: single column */
+  .kpi-grid { grid-template-columns: 1fr !important; }
+  #admin-kpis { grid-template-columns: 1fr !important; }
+  .kpi-value { font-size: 22px; }
+  .kpi-card { padding: 12px 14px; }
+
+  /* Cards: reduced padding */
+  .card { padding: 12px; word-break: break-word; }
+  .card-header { margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+
+  /* Buttons: 44px min tap target */
+  .btn { min-height: 44px; font-size: 14px; padding: 10px 16px; }
+  .btn-sm { min-height: 38px; padding: 8px 12px; font-size: 13px; }
+  .btn-ghost { min-height: 44px; padding: 10px 12px; font-size: 13px; }
+
+  /* Form inputs: 44px, 16px font to prevent iOS zoom */
+  input[type=text], input[type=email], input[type=password],
+  input[type=number], input[type=date], select, textarea {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 10px 12px;
+  }
+
+  /* Form rows: single column */
+  .form-row { grid-template-columns: 1fr; gap: 12px; }
+
+  /* Form check: tappable rows */
+  .form-check { min-height: 44px; align-items: center; padding: 4px 0; }
+  .form-check input[type=checkbox] { width: 20px; height: 20px; }
+  .form-check label { font-size: 14px; }
+
+  /* Radio group: wrap */
+  .radio-group { gap: 12px; }
+  .radio-opt { min-height: 44px; font-size: 14px; }
+
+  /* Filter row */
+  .filter-row { gap: 8px; }
+  .filter-row input, .filter-row select { max-width: none; flex: 1 1 100%; min-height: 44px; font-size: 16px; }
+
+  /* Modals: mobile bottom-sheet / full-width */
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal {
+    max-width: 100%;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    max-height: 92vh;
+  }
+  .modal-lg { max-width: 100%; }
+  .modal-header { padding: 16px; }
+  .modal-body { padding: 16px; }
+  .modal-footer { padding: 12px 16px; flex-wrap: wrap; }
+
+  /* Tables: horizontal scroll, prevent overflow */
+  .table-wrap { margin: 0 -12px; border-radius: 0; border-left: none; border-right: none; }
+  table { min-width: 560px; }
+  thead th { padding: 8px 10px; font-size: 11px; }
+  tbody td { padding: 8px 10px; font-size: 12px; word-break: break-word; }
+
+  /* Timeline: tighter */
+  .timeline-item { gap: 10px; }
+  .timeline-item:not(:last-child)::before { left: 12px; }
+  .timeline-dot { width: 26px; height: 26px; font-size: 11px; }
+  .timeline-body { padding-bottom: 14px; }
+  .timeline-card { padding: 10px 12px; }
+  .timeline-card-title { font-size: 13px; flex-wrap: wrap; }
+  .timeline-card-meta { font-size: 11px; word-break: break-word; }
+
+  /* Station sections */
+  .station-section-header { padding: 10px 12px; font-size: 12px; }
+  .station-section-body { padding: 12px; }
+
+  /* Patient profile */
+  .patient-profile { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .patient-meta { justify-content: center; }
+
+  /* Two-panel: stack */
+  .two-panel { grid-template-columns: 1fr; gap: 12px; }
+
+  /* BMI display: wrap */
+  .bmi-display { flex-wrap: wrap; justify-content: center; }
+
+  /* QR display: scale */
+  .qr-display { max-width: 100%; padding: 20px 16px; }
+  .qr-code-text { font-size: 16px; }
+
+  /* Alerts: word wrap */
+  .alert { word-break: break-word; flex-wrap: wrap; }
+
+  /* Bar chart: tighter */
+  .bar-chart { gap: 8px; height: 100px; }
+  .bar-label { font-size: 10px; }
+
+  /* Toast: full width bottom */
+  #toast-container { left: 12px; right: 12px; bottom: 12px; }
+  .toast { min-width: auto; max-width: none; width: 100%; }
+
+  /* Step indicator: compact */
+  .step-label { display: none; }
+  .step-line { margin: 0 3px; }
+  .step-circle { width: 24px; height: 24px; font-size: 11px; }
+
+  /* Star rating: bigger taps */
+  .star-rating label { font-size: 30px; }
+
+  /* Badges: allow wrapping */
+  .badge { white-space: normal; text-align: center; }
+
+  /* Lock/done banners */
+  .lock-notice, .all-done-banner { font-size: 12px; padding: 10px 12px; flex-wrap: wrap; }
+
+  /* Collapsible content: scrollable data */
+  .collapsible-body.open { overflow-x: auto; }
+
+  /* Consent overlay */
+  .consent-overlay { padding: 16px; }
+  .consent-overlay .overlay-card { padding: 20px 16px; max-width: 100%; }
+
+  /* Priority flag wrap */
+  .priority-flag { margin-left: 0; margin-top: 4px; }
+
+  /* Prevent page-level horizontal scroll */
+  html, body { overflow-x: hidden; }
+}
+
+/* ---- LOGIN / LANDING RESPONSIVE ---- */
+@media (max-width: 640px) {
+  .portal-cards { flex-direction: column; align-items: center; gap: 14px; }
+  .portal-card { width: 100%; max-width: 360px; padding: 20px 18px 18px; }
+  .portal-icon { width: 48px; height: 48px; }
+  .portal-icon svg { width: 22px; height: 22px; }
+  .portal-card-name { font-size: 15px; }
+  .portal-card-desc { font-size: 12px; }
+  .btn-portal-signin { min-height: 44px; font-size: 14px; }
+
+  .landing-page { padding: 28px 16px 32px; }
+  .landing-logo { font-size: 26px; }
+  .landing-tagline { font-size: 12px; }
+
+  .demo-panel { padding: 14px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .demo-table { min-width: 420px; }
+
+  .login-modal-inner { max-width: 100%; }
 }
 
 /* ---- STEP FORM ---- */
