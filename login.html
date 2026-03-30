@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalPass — Login</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .landing-page {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px 56px;
+  }
+  .landing-header {
+    text-align: center;
+    margin-bottom: 44px;
+  }
+  .landing-logo {
+    font-size: 34px;
+    font-weight: 800;
+    color: var(--navy);
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+  .landing-logo span {
+    color: var(--teal);
+  }
+  .landing-tagline {
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  .portal-cards {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 960px;
+    width: 100%;
+    margin-bottom: 36px;
+  }
+  .portal-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 32px 28px 28px;
+    width: 280px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .portal-card:hover {
+    box-shadow: 0 8px 28px rgba(13,148,136,0.10), 0 2px 8px rgba(0,0,0,0.06);
+    border-color: var(--teal);
+    transform: translateY(-2px);
+  }
+  .portal-icon {
+    width: 64px;
+    height: 64px;
+    background: #F0FDFA;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--teal);
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .portal-card-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--navy);
+    margin: 0;
+  }
+  .portal-card-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    flex: 1;
+    margin: 0;
+  }
+  .btn-portal-signin {
+    width: 100%;
+    background: var(--teal);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+    margin-top: 6px;
+    letter-spacing: 0.01em;
+  }
+  .btn-portal-signin:hover {
+    background: var(--teal-dark);
+  }
+  .portal-create-link {
+    font-size: 12px;
+    color: var(--teal);
+    text-decoration: none;
+    margin-top: 2px;
+    display: inline-block;
+  }
+  .portal-create-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Demo panel */
+  .demo-panel {
+    width: 100%;
+    max-width: 680px;
+    background: white;
+    border: 1px dashed var(--border-dark);
+    border-radius: var(--radius-md);
+    padding: 18px 24px;
+  }
+  .demo-panel-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .demo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .demo-table th {
+    text-align: left;
+    padding: 3px 0 8px;
+    color: var(--text-muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .demo-table th:not(:first-child),
+  .demo-table td:not(:first-child) {
+    padding-left: 16px;
+  }
+  .demo-table td {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--text-secondary);
+  }
+  .demo-table tr:last-child td { border-bottom: none; }
+  .demo-table code {
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    color: var(--text-primary);
+    background: var(--bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  .role-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .role-badge.patient { background: #CCFBF1; color: #0F766E; }
+  .role-badge.staff   { background: #DBEAFE; color: #1D4ED8; }
+  .role-badge.admin   { background: #EDE9FE; color: #5B21B6; }
+
+  /* Login modal tweaks */
+  .login-modal-inner { max-width: 420px; }
+  .modal-portal-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--teal);
+    background: #F0FDFA;
+    border: 1px solid var(--teal-light);
+    border-radius: 20px;
+    padding: 2px 9px;
+    margin-bottom: 6px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ===== LANDING PAGE ===== -->
+<div class="landing-page">
+
+  <!-- Logo -->
+  <div class="landing-header">
+    <div class="landing-logo">Vital<span>Pass</span></div>
+    <p class="landing-tagline">Annual Physical Examination Management System</p>
+  </div>
+
+  <!-- Three Portal Cards -->
+  <div class="portal-cards">
+
+    <!-- Patient Portal -->
+    <div class="portal-card">
+      <div class="portal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+        </svg>
+      </div>
+      <p class="portal-card-name">Patient Portal</p>
+      <p class="portal-card-desc">View your APE journey, results, and medical certificate.</p>
+      <button class="btn-portal-signin" onclick="openLoginModal('patient')">Sign In</button>
+      <a href="#" class="portal-create-link" id="register-link">Create Account</a>
+    </div>
+
+    <!-- Staff Portal -->
+    <div class="portal-card">
+      <div class="portal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="8" y="2" width="8" height="4" rx="1"/>
+          <path d="M8 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V4a2 2 0 00-2-2h-2"/>
+          <line x1="12" y1="11" x2="12" y2="17"/>
+          <line x1="9" y1="14" x2="15" y2="14"/>
+        </svg>
+      </div>
+      <p class="portal-card-name">Staff Portal</p>
+      <p class="portal-card-desc">Scan patients, enter clinical data, and manage station queues.</p>
+      <button class="btn-portal-signin" onclick="openLoginModal('staff')">Sign In</button>
+    </div>
+
+    <!-- Admin Portal -->
+    <div class="portal-card">
+      <div class="portal-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2L4 6v6c0 5.5 3.5 10.74 8 12 4.5-1.26 8-6.5 8-12V6l-8-4z"/>
+          <polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+      <p class="portal-card-name">Admin Portal</p>
+      <p class="portal-card-desc">Oversee operations, manage staff, stations, and system reports.</p>
+      <button class="btn-portal-signin" onclick="openLoginModal('admin')">Sign In</button>
+    </div>
+
+  </div>
+
+  <!-- Demo Accounts -->
+  <div class="demo-panel">
+    <div class="demo-panel-title">Demo Accounts</div>
+    <table class="demo-table">
+      <thead>
+        <tr><th>Role</th><th>Email</th><th>Password</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="role-badge patient">Patient</span></td><td><code>patient1@demo.com</code></td><td><code>demo</code></td></tr>
+        <tr><td><span class="role-badge patient">Patient</span></td><td><code>patient2@demo.com</code></td><td><code>demo</code></td></tr>
+        <tr><td><span class="role-badge patient">Patient</span></td><td><code>patient3@demo.com</code></td><td><code>demo</code></td></tr>
+        <tr><td><span class="role-badge staff">Staff</span></td><td><code>staff1@demo.com</code></td><td><code>demo</code></td></tr>
+        <tr><td><span class="role-badge staff">Staff</span></td><td><code>staff2@demo.com</code></td><td><code>demo</code></td></tr>
+        <tr><td><span class="role-badge admin">Admin</span></td><td><code>admin@demo.com</code></td><td><code>demo</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ===== LOGIN MODAL ===== -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal login-modal-inner">
+    <div class="modal-header">
+      <div>
+        <div class="modal-portal-badge" id="modal-portal-badge">Portal</div>
+        <div class="modal-title" id="modal-title">Sign In</div>
+      </div>
+      <button class="modal-close" onclick="closeLoginModal()" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="login-error" class="alert alert-error" style="display:none;margin-bottom:16px;"></div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="you@example.com" autocomplete="username">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="Password" autocomplete="current-password">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeLoginModal()">Cancel</button>
+      <button class="btn btn-primary" id="login-submit-btn">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REGISTER MODAL ===== -->
+<div class="modal-overlay" id="register-modal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <span class="modal-title">Create Patient Account</span>
+      <button class="modal-close" id="close-register">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="reg-error" class="alert alert-error" style="display:none;margin-bottom:12px;"></div>
+      <div class="form-group">
+        <label for="reg-email">Email Address</label>
+        <input type="email" id="reg-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label for="reg-password">Password</label>
+        <input type="password" id="reg-password" placeholder="Choose a password" minlength="4">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="reg-password2">Confirm Password</label>
+        <input type="password" id="reg-password2" placeholder="Repeat password">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="cancel-register">Cancel</button>
+      <button class="btn btn-primary" id="submit-register">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script>
+// ── Auto-redirect if already authenticated ──────────────────────────────────
+(function() {
+  const uid = sessionStorage.getItem('currentUserId');
+  if (!uid) return;
+  const users = DB.get('users') || [];
+  const user = users.find(u => u.id === uid);
+  if (!user) return;
+  if (user.role === 'patient') window.location.href = 'patient.html';
+  else if (user.role === 'staff')   window.location.href = 'staff.html';
+  else if (user.role === 'admin')   window.location.href = 'admin.html';
+})();
+
+// ── Portal modal ─────────────────────────────────────────────────────────────
+let _selectedPortal = null;
+
+const PORTAL_META = {
+  patient: { label: 'Patient Portal' },
+  staff:   { label: 'Staff Portal'   },
+  admin:   { label: 'Admin Portal'   }
+};
+
+function openLoginModal(portal) {
+  _selectedPortal = portal;
+  const meta = PORTAL_META[portal];
+  document.getElementById('modal-portal-badge').textContent = meta.label;
+  document.getElementById('modal-title').textContent = 'Sign in to ' + meta.label;
+  document.getElementById('login-error').style.display = 'none';
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  document.getElementById('login-modal').classList.add('open');
+  // Small delay so the modal is visible before focus
+  setTimeout(() => document.getElementById('email').focus(), 60);
+}
+
+function closeLoginModal() {
+  document.getElementById('login-modal').classList.remove('open');
+  _selectedPortal = null;
+}
+
+// Close modal on overlay click
+document.getElementById('login-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeLoginModal();
+});
+
+// Submit on Enter key inside fields
+['email', 'password'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') submitLogin();
+  });
+});
+
+document.getElementById('login-submit-btn').addEventListener('click', submitLogin);
+
+function submitLogin() {
+  const email    = document.getElementById('email').value.trim().toLowerCase();
+  const password = document.getElementById('password').value;
+  const errEl    = document.getElementById('login-error');
+
+  if (!email || !password) {
+    errEl.textContent = 'Please enter your email and password.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  const users = DB.get('users') || [];
+  const user  = users.find(u =>
+    u.email.toLowerCase() === email &&
+    u.passwordHash === password &&
+    u.isActive
+  );
+
+  if (!user) {
+    errEl.textContent = 'Invalid email or password.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  if (user.role !== _selectedPortal) {
+    errEl.textContent = 'These credentials do not belong to this portal.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  errEl.style.display = 'none';
+  sessionStorage.setItem('currentUserId', user.id);
+  if (user.role === 'patient') window.location.href = 'patient.html';
+  else if (user.role === 'staff')   window.location.href = 'staff.html';
+  else if (user.role === 'admin')   window.location.href = 'admin.html';
+}
+
+// ── Register modal ────────────────────────────────────────────────────────────
+document.getElementById('register-link').addEventListener('click', function(e) {
+  e.preventDefault();
+  document.getElementById('reg-error').style.display = 'none';
+  document.getElementById('reg-email').value = '';
+  document.getElementById('reg-password').value = '';
+  document.getElementById('reg-password2').value = '';
+  document.getElementById('register-modal').classList.add('open');
+});
+
+['close-register', 'cancel-register'].forEach(id => {
+  document.getElementById(id).addEventListener('click', () =>
+    document.getElementById('register-modal').classList.remove('open')
+  );
+});
+
+document.getElementById('register-modal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+
+document.getElementById('submit-register').addEventListener('click', function() {
+  const email  = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass   = document.getElementById('reg-password').value;
+  const pass2  = document.getElementById('reg-password2').value;
+  const errEl  = document.getElementById('reg-error');
+
+  if (!email || !pass) {
+    errEl.textContent = 'Please fill all fields.';
+    errEl.style.display = 'flex';
+    return;
+  }
+  if (pass !== pass2) {
+    errEl.textContent = 'Passwords do not match.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  const users = DB.get('users') || [];
+  if (users.find(u => u.email.toLowerCase() === email)) {
+    errEl.textContent = 'An account with this email already exists.';
+    errEl.style.display = 'flex';
+    return;
+  }
+
+  const newId        = 'u' + Date.now();
+  const newPatientId = 'p' + Date.now();
+
+  users.push({ id: newId, email, passwordHash: pass, role: 'patient', isActive: true });
+  DB.set('users', users);
+
+  const patients = DB.get('patients') || [];
+  patients.push({
+    id: newPatientId, userId: newId,
+    name: '', age: null, dob: '', sex: '', bloodType: '',
+    allergies: [], conditions: [],
+    medications: '', medicalHistory: '', symptoms: '',
+    consentVersion: null, consentSignedVersion: null,
+    qrCode: null, createdAt: new Date().toISOString()
+  });
+  DB.set('patients', patients);
+
+  sessionStorage.setItem('currentUserId', newId);
+  document.getElementById('register-modal').classList.remove('open');
+  window.location.href = 'patient.html';
+});
+</script>
+</body>
+</html>

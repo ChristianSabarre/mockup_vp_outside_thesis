@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalPass — Admin Portal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="topnav">
+  <span class="topnav-brand">VitalPass</span>
+  <div class="topnav-user">
+    <span class="topnav-role" style="background:#475569;">Admin</span>
+    <strong id="nav-admin-name">—</strong>
+    <button class="btn-signout" onclick="signOut()">Sign Out</button>
+  </div>
+</div>
+<div class="app-layout">
+  <div class="sidebar">
+    <nav>
+      <a href="#" class="active nav-link" data-tab="dashboard"><span class="nav-icon">&#9781;</span> Dashboard</a>
+      <a href="#" class="nav-link" data-tab="packages"><span class="nav-icon">&#128230;</span> Packages</a>
+      <a href="#" class="nav-link" data-tab="rules"><span class="nav-icon">&#9878;</span> Clinical Rules</a>
+      <a href="#" class="nav-link" data-tab="stations"><span class="nav-icon">&#9679;</span> Stations</a>
+      <a href="#" class="nav-link" data-tab="staff"><span class="nav-icon">&#128100;</span> Staff</a>
+      <a href="#" class="nav-link" data-tab="patients"><span class="nav-icon">&#128101;</span> Patients</a>
+      <a href="#" class="nav-link" data-tab="feedback"><span class="nav-icon">&#9733;</span> Feedback</a>
+      <a href="#" class="nav-link" data-tab="reports"><span class="nav-icon">&#128202;</span> Reports</a>
+      <a href="#" class="nav-link" data-tab="audit"><span class="nav-icon">&#128196;</span> Audit Log</a>
+    </nav>
+  </div>
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="page-header"><h1 class="page-title">Admin Dashboard</h1><p class="page-subtitle">Clinic-wide overview</p></div>
+      <div class="kpi-grid" id="admin-kpis" style="grid-template-columns:repeat(3,1fr);"></div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header"><span class="card-title">Station Load</span></div>
+        <div class="table-wrap" id="admin-station-table"></div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header"><span class="card-title">Patient Sessions</span></div>
+        <div class="filter-row"><input type="text" id="sess-search" placeholder="Search by patient name..." oninput="renderSessionsTable()" style="max-width:260px;"></div>
+        <div class="table-wrap" id="sessions-table"></div>
+      </div>
+    </div>
+
+    <!-- PACKAGES -->
+    <div class="tab-content" id="tab-packages">
+      <div class="page-header flex-between"><div><h1 class="page-title">Packages</h1><p class="page-subtitle">Manage APE packages and station assignments</p></div><button class="btn btn-primary" onclick="openPackageModal(null)">+ New Package</button></div>
+      <div class="table-wrap" id="packages-table"></div>
+    </div>
+
+    <!-- CLINICAL RULES -->
+    <div class="tab-content" id="tab-rules">
+      <div class="page-header flex-between"><div><h1 class="page-title">Clinical Rules</h1><p class="page-subtitle">Layer 2 condition-based routing rules</p></div><button class="btn btn-primary" onclick="openRuleModal(null)">+ New Rule</button></div>
+      <div class="table-wrap" id="rules-table"></div>
+    </div>
+
+    <!-- STATIONS -->
+    <div class="tab-content" id="tab-stations">
+      <div class="page-header flex-between"><div><h1 class="page-title">Stations</h1><p class="page-subtitle">Manage examination stations and prerequisites</p></div><button class="btn btn-primary" onclick="openStationModal(null)">+ New Station</button></div>
+      <div class="table-wrap" id="stations-table"></div>
+    </div>
+
+    <!-- STAFF -->
+    <div class="tab-content" id="tab-staff">
+      <div class="page-header"><h1 class="page-title">Staff</h1><p class="page-subtitle">Manage staff accounts and station assignments</p></div>
+      <div class="table-wrap" id="staff-table"></div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div class="tab-content" id="tab-patients">
+      <div class="page-header"><h1 class="page-title">Patients</h1><p class="page-subtitle">View all registered patients</p></div>
+      <div class="filter-row"><input type="text" id="patient-search" placeholder="Search by name..." oninput="renderPatientsTable()" style="max-width:260px;"></div>
+      <div class="table-wrap" id="patients-table"></div>
+      <div id="patient-detail-panel" style="display:none;margin-top:16px;"></div>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div class="tab-content" id="tab-feedback">
+      <div class="page-header"><h1 class="page-title">Feedback</h1><p class="page-subtitle">Patient experience ratings</p></div>
+      <div class="kpi-grid" id="fb-kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;"></div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><span class="card-title">Category Breakdown</span></div>
+        <div id="fb-chart" style="padding:16px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">All Feedback</span>
+          <div class="filter-row" style="margin:0;gap:8px;">
+            <input type="date" id="fb-from" onchange="renderFeedbackTable()">
+            <span style="font-size:12px;color:var(--text-muted);">to</span>
+            <input type="date" id="fb-to" onchange="renderFeedbackTable()">
+          </div>
+        </div>
+        <div class="table-wrap" id="feedback-table"></div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="tab-content" id="tab-reports">
+      <div class="page-header"><h1 class="page-title">Reports</h1><p class="page-subtitle">Operational and clinical analytics</p></div>
+      <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px;" id="report-tab-row">
+        <button class="report-tab-btn active" data-report="daily" onclick="switchReport('daily')">Daily Summary</button>
+        <button class="report-tab-btn" data-report="station" onclick="switchReport('station')">Station Performance</button>
+        <button class="report-tab-btn" data-report="volume" onclick="switchReport('volume')">Patient Volume</button>
+        <button class="report-tab-btn" data-report="productivity" onclick="switchReport('productivity')">Staff Productivity</button>
+        <button class="report-tab-btn" data-report="packages" onclick="switchReport('packages')">Package Usage</button>
+      </div>
+      <style>.report-tab-btn{background:none;border:none;border-bottom:3px solid transparent;padding:10px 18px;font-family:inherit;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;margin-bottom:-2px;}.report-tab-btn.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:600;}.report-tab-btn:hover{color:var(--text-primary);}</style>
+      <!-- Daily Summary -->
+      <div class="report-section active" id="report-daily">
+        <div class="filter-row" style="margin-bottom:16px;">
+          <label style="margin-bottom:0;text-transform:none;font-size:13px;">Date:</label>
+          <input type="date" id="rpt-daily-date" onchange="renderDailySummary()">
+          <button class="btn btn-secondary btn-sm" onclick="exportDailySummary()">&#11015; Export CSV</button>
+        </div>
+        <div id="rpt-daily-content"></div>
+      </div>
+      <!-- Station Performance -->
+      <div class="report-section" id="report-station" style="display:none;">
+        <div class="filter-row" style="margin-bottom:16px;">
+          <select id="rpt-st-station" onchange="renderStationPerformance()" style="max-width:220px;"><option value="">All Stations</option></select>
+          <input type="date" id="rpt-st-from" onchange="renderStationPerformance()">
+          <span style="font-size:12px;color:var(--text-muted);">to</span>
+          <input type="date" id="rpt-st-to" onchange="renderStationPerformance()">
+          <button class="btn btn-secondary btn-sm" onclick="exportStationPerformance()">&#11015; Export CSV</button>
+        </div>
+        <div id="rpt-station-content"></div>
+      </div>
+      <!-- Patient Volume -->
+      <div class="report-section" id="report-volume" style="display:none;">
+        <div class="filter-row" style="margin-bottom:16px;">
+          <input type="date" id="rpt-vol-from" onchange="renderPatientVolume()">
+          <span style="font-size:12px;color:var(--text-muted);">to</span>
+          <input type="date" id="rpt-vol-to" onchange="renderPatientVolume()">
+          <select id="rpt-vol-type" onchange="renderPatientVolume()" style="max-width:160px;"><option value="">All APE Types</option><option>Occupational</option><option>Walk-In</option></select>
+          <select id="rpt-vol-pkg" onchange="renderPatientVolume()" style="max-width:180px;"><option value="">All Packages</option></select>
+          <button class="btn btn-secondary btn-sm" onclick="exportPatientVolume()">&#11015; Export CSV</button>
+        </div>
+        <div id="rpt-volume-content"></div>
+      </div>
+      <!-- Staff Productivity -->
+      <div class="report-section" id="report-productivity" style="display:none;">
+        <div class="filter-row" style="margin-bottom:16px;">
+          <select id="rpt-prod-staff" onchange="renderStaffProductivity()" style="max-width:200px;"><option value="">All Staff</option></select>
+          <input type="date" id="rpt-prod-from" onchange="renderStaffProductivity()">
+          <span style="font-size:12px;color:var(--text-muted);">to</span>
+          <input type="date" id="rpt-prod-to" onchange="renderStaffProductivity()">
+          <button class="btn btn-secondary btn-sm" onclick="exportStaffProductivity()">&#11015; Export CSV</button>
+        </div>
+        <div id="rpt-productivity-content"></div>
+      </div>
+      <!-- Package Usage -->
+      <div class="report-section" id="report-packages" style="display:none;">
+        <div style="margin-bottom:16px;display:flex;justify-content:flex-end;"><button class="btn btn-secondary btn-sm" onclick="exportPackageUsage()">&#11015; Export CSV</button></div>
+        <div id="rpt-packages-content"></div>
+      </div>
+    </div>
+
+    <!-- AUDIT LOG -->
+    <div class="tab-content" id="tab-audit">
+      <div class="page-header"><h1 class="page-title">Audit Log</h1><p class="page-subtitle">Append-only system activity log</p></div>
+      <div class="filter-row" style="margin-bottom:16px;">
+        <select id="audit-action" onchange="renderAuditTable()" style="max-width:200px;"><option value="">All Action Types</option></select>
+        <select id="audit-role" onchange="renderAuditTable()" style="max-width:160px;"><option value="">All Roles</option><option>patient</option><option>staff</option><option>admin</option></select>
+        <input type="date" id="audit-from" onchange="renderAuditTable()">
+        <span style="font-size:12px;color:var(--text-muted);">to</span>
+        <input type="date" id="audit-to" onchange="renderAuditTable()">
+      </div>
+      <div class="table-wrap" id="audit-table"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Package Modal -->
+<div class="modal-overlay" id="pkg-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="pkg-modal-title">Package</span><button class="modal-close" onclick="closeModal('pkg-modal')">&times;</button></div>
+    <div class="modal-body" id="pkg-modal-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('pkg-modal')">Cancel</button><button class="btn btn-primary" onclick="savePackage()">Save Package</button></div>
+  </div>
+</div>
+
+<!-- Rule Modal -->
+<div class="modal-overlay" id="rule-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="rule-modal-title">Clinical Rule</span><button class="modal-close" onclick="closeModal('rule-modal')">&times;</button></div>
+    <div class="modal-body" id="rule-modal-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('rule-modal')">Cancel</button><button class="btn btn-primary" onclick="saveRule()">Save Rule</button></div>
+  </div>
+</div>
+
+<!-- Station Modal -->
+<div class="modal-overlay" id="station-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="station-modal-title">Station</span><button class="modal-close" onclick="closeModal('station-modal')">&times;</button></div>
+    <div class="modal-body" id="station-modal-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('station-modal')">Cancel</button><button class="btn btn-primary" onclick="saveStation()">Save Station</button></div>
+  </div>
+</div>
+
+<!-- Staff Assignments Modal -->
+<div class="modal-overlay" id="staff-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="staff-modal-title">Edit Staff</span><button class="modal-close" onclick="closeModal('staff-modal')">&times;</button></div>
+    <div class="modal-body" id="staff-modal-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('staff-modal')">Cancel</button><button class="btn btn-primary" onclick="saveStaffAssignments()">Save</button></div>
+  </div>
+</div>
+
+<!-- Correction History Modal -->
+<div class="modal-overlay" id="correction-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="correction-modal-title">Correction History</span><button class="modal-close" onclick="closeModal('correction-modal')">&times;</button></div>
+    <div class="modal-body" id="correction-modal-body"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('correction-modal')">Close</button></div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header"><span class="modal-title" id="confirm-title">Confirm</span><button class="modal-close" onclick="closeModal('confirm-modal')">&times;</button></div>
+    <div class="modal-body"><p id="confirm-message" style="font-size:14px;"></p></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('confirm-modal')">Cancel</button><button class="btn btn-danger" id="confirm-ok-btn">Confirm</button></div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script>
+if (!requireRole('admin')) { /* redirected */ }
+let currentUser = null;
+let _editingPkgId = null, _editingRuleId = null, _editingStationId = null, _editingStaffId = null;
+
+function init() {
+  currentUser = getCurrentUser();
+  document.getElementById('nav-admin-name').textContent = currentUser?.email || 'Admin';
+  renderDashboard(); renderPackages(); renderRules(); renderStationsTab(); renderStaffTab(); renderPatientsTable(); renderFeedbackTab(); renderAuditTable(); initReports();
+}
+
+document.querySelectorAll('.nav-link').forEach(l => l.addEventListener('click', function(e) {
+  e.preventDefault();
+  document.querySelectorAll('.nav-link').forEach(x => x.classList.remove('active')); this.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+}));
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const sessions = DB.get('sessions')||[];
+  const feedback = DB.get('feedback')||[];
+  const stations = DB.get('stations')||[];
+  const qState = DB.get('queueState')||{};
+  const today = new Date().toISOString().slice(0,10);
+  const todaySess = sessions.filter(s=>s.startedAt?.slice(0,10)===today);
+  const inProg = sessions.filter(s=>s.status==='in-progress').length;
+  const completed = sessions.filter(s=>s.status==='completed').length;
+  const bottlenecks = stations.filter(st=>(qState[st.id]||[]).length>=5).length;
+  const avgStaff = feedback.length ? (feedback.reduce((s,f)=>s+f.staffRating,0)/feedback.length).toFixed(1) : '—';
+  const completedToday = sessions.filter(s=>s.completedAt?.slice(0,10)===today);
+  const avgDur = completedToday.length ? Math.round(completedToday.reduce((s,sess)=>{return s+(durationMinutes(sess.startedAt,sess.completedAt)||0);},0)/completedToday.length) : null;
+
+  document.getElementById('admin-kpis').innerHTML = `
+    <div class="kpi-card accent"><div class="kpi-label">Avg Feedback Score</div><div class="kpi-value">${avgStaff}</div><div class="kpi-sub">Staff rating</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Patients Today</div><div class="kpi-value">${todaySess.length}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">In Progress</div><div class="kpi-value">${inProg}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Completed</div><div class="kpi-value">${completed}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Bottleneck Stations</div><div class="kpi-value" style="color:${bottlenecks>0?'var(--error)':'var(--success)'}">${bottlenecks}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Avg Session Duration</div><div class="kpi-value">${avgDur!=null?avgDur+' min':'—'}</div><div class="kpi-sub">Today</div></div>`;
+
+  const rows = stations.map(st => {
+    const depth=(qState[st.id]||[]).length;
+    const pct=Math.min(100,depth/10*100);
+    const color=depth>=6?'red':depth>=3?'yellow':'green';
+    return `<tr><td>${st.name}</td><td>${st.department}</td><td>${st.floor}</td><td><strong>${depth}</strong></td>
+      <td><div class="load-bar-wrap"><div class="load-bar-fill ${color}" style="width:${pct}%"></div></div></td>
+      <td>${st.avgHandlingMinutes} min</td>
+      <td>${depth>=5?'<span class="badge badge-error">Bottleneck</span>':depth>=3?'<span class="badge badge-warning">Moderate</span>':'<span class="badge badge-success">Normal</span>'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('admin-station-table').innerHTML=`<table><thead><tr><th>Station</th><th>Dept</th><th>Floor</th><th>Queue</th><th>Load</th><th>Avg Time</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`;
+  renderSessionsTable();
+}
+
+function renderSessionsTable() {
+  const q=(document.getElementById('sess-search')?.value||'').toLowerCase();
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const packages=DB.get('packages')||[];
+  const filtered=sessions.filter(s=>{
+    const p=patients.find(pt=>pt.id===s.patientId);
+    return !q||p?.name?.toLowerCase().includes(q);
+  }).sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+  document.getElementById('sessions-table').innerHTML=`<table><thead><tr><th>Patient</th><th>APE Type</th><th>Package</th><th>Status</th><th>Started</th><th>Duration</th></tr></thead><tbody>${filtered.map(s=>{
+    const p=patients.find(pt=>pt.id===s.patientId); const pkg=packages.find(pk=>pk.id===s.packageId);
+    const dur=s.completedAt?durationMinutes(s.startedAt,s.completedAt)+' min':'—';
+    return `<tr><td>${p?.name||s.patientId}</td><td>${s.apeType}</td><td>${pkg?.name||'—'}</td><td><span class="badge ${s.status==='completed'?'badge-success':'badge-warning'}">${s.status}</span></td><td>${formatDateTime(s.startedAt)}</td><td>${dur}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ===== PACKAGES =====
+function renderPackages() {
+  const pkgs=DB.get('packages')||[];
+  const stations=DB.get('stations')||[];
+  document.getElementById('packages-table').innerHTML=`<table><thead><tr><th>Name</th><th>Stations</th><th>Sub-tests Configured</th><th>Actions</th></tr></thead><tbody>${pkgs.map(p=>{
+    const stNames=p.stations.map(id=>stations.find(s=>s.id===id)?.name||id).join(', ');
+    const subCount=Object.values(p.subTestOverrides||{}).reduce((s,a)=>s+a.length,0);
+    return `<tr><td><strong>${p.name}</strong></td><td style="font-size:12px;color:var(--text-muted);">${stNames}</td><td>${subCount} sub-tests</td>
+      <td class="table-actions"><button class="btn btn-ghost btn-sm" onclick="openPackageModal('${p.id}')">Edit</button></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function openPackageModal(pkgId) {
+  _editingPkgId = pkgId;
+  const pkgs=DB.get('packages')||[];
+  const stations=DB.get('stations')||[];
+  const companies=DB.get('companies')||[];
+  const pkg = pkgId ? pkgs.find(p=>p.id===pkgId) : null;
+  document.getElementById('pkg-modal-title').textContent = pkgId ? 'Edit Package' : 'New Package';
+  const compositeStations = ['st5','st10'];
+  const stChecks = stations.filter(s=>s.isActive).map(st=>{
+    const checked = pkg?.stations.includes(st.id) ? 'checked' : '';
+    let subHtml='';
+    if(compositeStations.includes(st.id)&&st.subTests?.length){
+      subHtml=`<div id="sub-${st.id}" style="margin-left:24px;margin-top:6px;padding:8px;background:#F8FAFC;border:1px solid var(--border);border-radius:var(--radius);${pkg?.stations.includes(st.id)?'':'display:none;'}">`;
+      subHtml+=st.subTests.map(sub=>{
+        const subChecked=(pkg?.subTestOverrides?.[st.id]||[]).includes(sub.id)?'checked':'';
+        return `<div class="form-check"><input type="checkbox" id="sub-${st.id}-${sub.id}" value="${sub.id}" ${subChecked}><label for="sub-${st.id}-${sub.id}">${sub.name}</label></div>`;
+      }).join('');
+      subHtml+='</div>';
+    }
+    return `<div class="form-check"><input type="checkbox" id="pkgst-${st.id}" value="${st.id}" ${checked} onchange="toggleSubSection('${st.id}',this.checked)"><label for="pkgst-${st.id}">${st.name}</label></div>${subHtml}`;
+  }).join('');
+  const compChecks=companies.map(c=>`<div class="form-check"><input type="checkbox" id="pkgcomp-${c.id}" value="${c.id}" ${(pkg?.companies||[]).includes(c.id)?'checked':''}><label for="pkgcomp-${c.id}">${c.name}</label></div>`).join('');
+  document.getElementById('pkg-modal-body').innerHTML=`
+    <div class="form-group"><label>Package Name</label><input type="text" id="pkg-name" value="${pkg?.name||''}"></div>
+    <div class="form-group"><label>Stations</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);">${stChecks}</div></div>
+    <div class="form-group"><label>Linked Companies (Occupational APE)</label><div style="padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);">${compChecks}</div></div>`;
+  openModal('pkg-modal');
+}
+
+function toggleSubSection(stId,show){
+  const el=document.getElementById('sub-'+stId);if(el)el.style.display=show?'block':'none';
+}
+
+function savePackage() {
+  const name=document.getElementById('pkg-name')?.value.trim();
+  if(!name){showToast('Package name is required.','error');return;}
+  const stations=DB.get('stations')||[];
+  const selStations=stations.filter(s=>document.getElementById('pkgst-'+s.id)?.checked).map(s=>s.id);
+  const subOverrides={};
+  ['st5','st10'].forEach(stId=>{
+    const st=stations.find(s=>s.id===stId);
+    if(selStations.includes(stId)&&st?.subTests){
+      const subs=st.subTests.filter(sub=>document.getElementById(`sub-${stId}-${sub.id}`)?.checked).map(sub=>sub.id);
+      if(subs.length)subOverrides[stId]=subs;
+    }
+  });
+  const companies=DB.get('companies')||[];
+  const selComps=companies.filter(c=>document.getElementById('pkgcomp-'+c.id)?.checked).map(c=>c.id);
+  const pkgs=DB.get('packages')||[];
+  if(_editingPkgId){const idx=pkgs.findIndex(p=>p.id===_editingPkgId);pkgs[idx]={...pkgs[idx],name,stations:selStations,subTestOverrides:subOverrides,companies:selComps};}
+  else pkgs.push({id:genId('pkg'),name,stations:selStations,subTestOverrides:subOverrides,companies:selComps});
+  DB.set('packages',pkgs);
+  logAudit(currentUser.id,'admin','PACKAGE_SAVE','Saved package: '+name);
+  closeModal('pkg-modal'); showToast('Package saved.','success'); renderPackages();
+}
+
+// ===== CLINICAL RULES =====
+function renderRules() {
+  const rules=DB.get('clinicalRules')||[];
+  const stations=DB.get('stations')||[];
+  document.getElementById('rules-table').innerHTML=`<table><thead><tr><th>Condition Flag</th><th>Action</th><th>Target Station</th><th>Target Sub-test</th><th>Description</th><th>Actions</th></tr></thead><tbody>${rules.map(r=>{
+    const st=stations.find(s=>s.id===r.targetStationId);
+    const sub=st?.subTests?.find(t=>t.id===r.targetSubTestId);
+    return `<tr><td><span class="badge badge-amber">${r.conditionFlag}</span></td><td>${r.action}</td><td>${st?.name||'—'}</td><td>${sub?.name||'—'}</td><td style="font-size:12px;color:var(--text-muted);">${r.description}</td>
+      <td class="table-actions"><button class="btn btn-ghost btn-sm" onclick="openRuleModal('${r.id}')">Edit</button><button class="btn btn-ghost btn-sm" style="color:var(--error)" onclick="deleteRule('${r.id}')">Delete</button></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function openRuleModal(ruleId) {
+  _editingRuleId=ruleId;
+  const rules=DB.get('clinicalRules')||[];
+  const stations=DB.get('stations')||[];
+  const rule=ruleId?rules.find(r=>r.id===ruleId):null;
+  const flags=['pregnant','diabetic','hypertensive','senior','heart condition','asthma','male over 40','female','custom'];
+  const actions=['removeStation','removeSubTest','prioritizeSubTest','priorityLane'];
+  document.getElementById('rule-modal-title').textContent=ruleId?'Edit Rule':'New Rule';
+  document.getElementById('rule-modal-body').innerHTML=`
+    <div class="form-group"><label>Condition Flag</label><select id="r-flag">${flags.map(f=>`<option value="${f}"${f===rule?.conditionFlag?'selected':''}>${f}</option>`).join('')}</select></div>
+    <div class="form-group"><label>Action Type</label><select id="r-action" onchange="updateRuleSubfields()">${actions.map(a=>`<option${a===rule?.action?' selected':''}>${a}</option>`).join('')}</select></div>
+    <div id="r-subfields"></div>
+    <div class="form-group"><label>Description</label><input type="text" id="r-desc" value="${rule?.description||''}"></div>`;
+  openModal('rule-modal');
+  updateRuleSubfields(rule);
+}
+
+function updateRuleSubfields(rule) {
+  const action=document.getElementById('r-action')?.value;
+  const stations=DB.get('stations')||[];
+  const container=document.getElementById('r-subfields'); if(!container)return;
+  if(action==='priorityLane'){container.innerHTML='';return;}
+  const selSt=rule?.targetStationId||'';
+  const stOpts=stations.map(st=>`<option value="${st.id}"${st.id===selSt?' selected':''}>${st.name}</option>`).join('');
+  let html=`<div class="form-group"><label>Target Station</label><select id="r-station" onchange="updateRuleSubTests()">${stOpts}</select></div>`;
+  if(action==='removeSubTest'||action==='prioritizeSubTest'){
+    const st=stations.find(s=>s.id===(selSt||stations[0]?.id));
+    const subOpts=(st?.subTests||[]).map(sub=>`<option value="${sub.id}"${sub.id===rule?.targetSubTestId?' selected':''}>${sub.name}</option>`).join('');
+    html+=`<div class="form-group"><label>Target Sub-test</label><select id="r-subtest">${subOpts}</select></div>`;
+  }
+  container.innerHTML=html;
+}
+
+function updateRuleSubTests() {
+  const stId=document.getElementById('r-station')?.value;
+  const action=document.getElementById('r-action')?.value;
+  if(action!=='removeSubTest'&&action!=='prioritizeSubTest')return;
+  const stations=DB.get('stations')||[];
+  const st=stations.find(s=>s.id===stId);
+  const el=document.getElementById('r-subtest'); if(!el)return;
+  el.innerHTML=(st?.subTests||[]).map(sub=>`<option value="${sub.id}">${sub.name}</option>`).join('');
+}
+
+function saveRule() {
+  const flag=document.getElementById('r-flag')?.value;
+  const action=document.getElementById('r-action')?.value;
+  const desc=document.getElementById('r-desc')?.value.trim();
+  const stId=document.getElementById('r-station')?.value||null;
+  const subId=document.getElementById('r-subtest')?.value||null;
+  const rules=DB.get('clinicalRules')||[];
+  if(_editingRuleId){const idx=rules.findIndex(r=>r.id===_editingRuleId);rules[idx]={...rules[idx],conditionFlag:flag,action,targetStationId:stId,targetSubTestId:subId,description:desc};}
+  else rules.push({id:genId('cr'),conditionFlag:flag,action,targetStationId:stId,targetSubTestId:subId,description:desc});
+  DB.set('clinicalRules',rules);
+  logAudit(currentUser.id,'admin','RULE_SAVE','Saved clinical rule: '+desc);
+  closeModal('rule-modal'); showToast('Rule saved.','success'); renderRules();
+}
+
+function deleteRule(id) {
+  confirm2('Delete this rule?','This action cannot be undone.',()=>{
+    const rules=(DB.get('clinicalRules')||[]).filter(r=>r.id!==id);
+    DB.set('clinicalRules',rules);
+    logAudit(currentUser.id,'admin','RULE_DELETE','Deleted clinical rule '+id);
+    showToast('Rule deleted.','success'); renderRules();
+  });
+}
+
+// ===== STATIONS TAB =====
+function renderStationsTab() {
+  const stations=DB.get('stations')||[];
+  document.getElementById('stations-table').innerHTML=`<table><thead><tr><th>Name</th><th>Dept</th><th>Floor</th><th>Avg Time</th><th>Prerequisites</th><th>Active</th><th>Fixed</th><th>Actions</th></tr></thead><tbody>${stations.map(st=>{
+    const prereqs=st.prerequisites.map(pid=>stations.find(s=>s.id===pid)?.name||pid).join(', ')||'—';
+    const fixed=(st.isFixedStart?'<span class="badge badge-teal">Start</span>':'')+(st.isFixedEnd?'<span class="badge badge-navy">End</span>':'');
+    return `<tr><td><strong>${st.name}</strong></td><td>${st.department}</td><td>${st.floor}</td><td>${st.avgHandlingMinutes} min</td>
+      <td style="font-size:12px;color:var(--text-muted);">${prereqs}</td>
+      <td><span class="badge ${st.isActive?'badge-success':'badge-gray'}">${st.isActive?'Active':'Inactive'}</span></td>
+      <td>${fixed||'—'}</td>
+      <td class="table-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openStationModal('${st.id}')">Edit</button>
+        ${st.isActive?`<button class="btn btn-ghost btn-sm" style="color:var(--error)" onclick="deactivateStation('${st.id}')">Deactivate</button>`:''}
+      </td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function openStationModal(stId) {
+  _editingStationId=stId;
+  const stations=DB.get('stations')||[];
+  const st=stId?stations.find(s=>s.id===stId):null;
+  document.getElementById('station-modal-title').textContent=stId?'Edit Station':'New Station';
+  const prereqOpts=stations.filter(s=>s.id!==stId&&!s.isFixedEnd).map(s=>`<div class="form-check"><input type="checkbox" id="pre-${s.id}" value="${s.id}" ${(st?.prerequisites||[]).includes(s.id)?'checked':''}><label for="pre-${s.id}">${s.name}</label></div>`).join('');
+  const hasSubTests = st?.subTests?.length>0;
+  document.getElementById('station-modal-body').innerHTML=`
+    <div class="form-row">
+      <div class="form-group"><label>Name</label><input type="text" id="sm-name" value="${st?.name||''}"></div>
+      <div class="form-group"><label>Department</label><input type="text" id="sm-dept" value="${st?.department||''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Floor</label><input type="text" id="sm-floor" value="${st?.floor||''}"></div>
+      <div class="form-group"><label>Avg Handling (minutes)</label><input type="number" id="sm-time" value="${st?.avgHandlingMinutes||15}"></div>
+    </div>
+    <div class="form-group"><label>Prerequisites</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);max-height:160px;overflow-y:auto;">${prereqOpts||'<span style="color:var(--text-muted);font-size:12px;">No other stations</span>'}</div></div>
+    <div class="form-row">
+      <div class="form-check"><input type="checkbox" id="sm-fixstart" ${st?.isFixedStart?'checked':''}><label for="sm-fixstart">Fixed Start (always first)</label></div>
+      <div class="form-check"><input type="checkbox" id="sm-fixend" ${st?.isFixedEnd?'checked':''}><label for="sm-fixend">Fixed End (always last)</label></div>
+    </div>
+    ${hasSubTests?`<div class="form-group" style="margin-top:12px;"><label>Sub-tests (composite station)</label><div style="font-size:12px;color:var(--text-muted);">${(st.subTests||[]).map(t=>t.name).join(', ')}</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Sub-tests are managed via the Packages tab.</p></div>`:''}`;
+  openModal('station-modal');
+}
+
+function saveStation() {
+  const name=document.getElementById('sm-name')?.value.trim();
+  if(!name){showToast('Station name is required.','error');return;}
+  const stations=DB.get('stations')||[];
+  const prereqs=stations.filter(s=>document.getElementById('pre-'+s.id)?.checked).map(s=>s.id);
+  const isFixedStart=document.getElementById('sm-fixstart')?.checked;
+  const isFixedEnd=document.getElementById('sm-fixend')?.checked;
+  if(isFixedStart&&stations.some(s=>s.isFixedStart&&s.id!==_editingStationId)){showToast('Only one Fixed Start station is allowed.','error');return;}
+  if(isFixedEnd&&stations.some(s=>s.isFixedEnd&&s.id!==_editingStationId)){showToast('Only one Fixed End station is allowed.','error');return;}
+  const data={name,department:document.getElementById('sm-dept')?.value.trim(),floor:document.getElementById('sm-floor')?.value.trim(),avgHandlingMinutes:parseInt(document.getElementById('sm-time')?.value)||15,prerequisites:prereqs,isFixedStart,isFixedEnd,isActive:true};
+  if(_editingStationId){const idx=stations.findIndex(s=>s.id===_editingStationId);stations[idx]={...stations[idx],...data};}
+  else stations.push({id:genId('st'),subTests:[],...data});
+  DB.set('stations',stations);
+  logAudit(currentUser.id,'admin','STATION_SAVE','Saved station: '+name);
+  closeModal('station-modal'); showToast('Station saved.','success'); renderStationsTab();
+}
+
+function deactivateStation(stId) {
+  const stations=DB.get('stations')||[];
+  const st=stations.find(s=>s.id===stId);
+  confirm2('Deactivate '+st?.name+'?','Deactivating will flag all patients currently routed here for reroute.',()=>{
+    const idx=stations.findIndex(s=>s.id===stId); stations[idx].isActive=false; DB.set('stations',stations);
+    const sessions=DB.get('sessions')||[];
+    sessions.forEach(sess=>{if(sess.status==='in-progress'&&sess.currentStationId===stId){sess.isFlaggedReroute=true;}});
+    DB.set('sessions',sessions);
+    logAudit(currentUser.id,'admin','STATION_DEACTIVATE','Deactivated station '+stId);
+    showToast('Station deactivated.','success'); renderStationsTab();
+  });
+}
+
+// ===== STAFF =====
+function renderStaffTab() {
+  const staff=DB.get('staff')||[];
+  const stations=DB.get('stations')||[];
+  document.getElementById('staff-table').innerHTML=`<table><thead><tr><th>Name</th><th>Role</th><th>Assigned Stations</th><th>Status</th><th>Actions</th></tr></thead><tbody>${staff.map(s=>{
+    const stNames=(s.assignedStations||[]).map(id=>stations.find(st=>st.id===id)?.name||id).join(', ')||'None';
+    return `<tr><td><strong>${s.name}</strong></td><td>${s.role}</td><td style="font-size:12px;color:var(--text-muted);">${stNames}</td>
+      <td><span class="badge ${s.isActive?'badge-success':'badge-gray'}">${s.isActive?'Active':'Inactive'}</span></td>
+      <td class="table-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openStaffModal('${s.id}')">Edit Assignments</button>
+        <button class="btn btn-ghost btn-sm" style="color:${s.isActive?'var(--error)':'var(--success)'}" onclick="toggleStaff('${s.id}')">${s.isActive?'Deactivate':'Activate'}</button>
+      </td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function openStaffModal(staffId) {
+  _editingStaffId=staffId;
+  const staff=DB.get('staff')||[];
+  const s=staff.find(x=>x.id===staffId);
+  const stations=DB.get('stations')||[];
+  document.getElementById('staff-modal-title').textContent='Edit: '+s?.name;
+  document.getElementById('staff-modal-body').innerHTML=`
+    <div style="margin-bottom:14px;"><div class="kpi-label" style="margin-bottom:4px;">Name</div><strong>${s?.name}</strong> &nbsp;|&nbsp; ${s?.role}</div>
+    <div class="form-group"><label>Assigned Stations</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);max-height:280px;overflow-y:auto;">
+        ${stations.filter(st=>st.isActive).map(st=>`<div class="form-check"><input type="checkbox" id="sassign-${st.id}" value="${st.id}" ${(s?.assignedStations||[]).includes(st.id)?'checked':''}><label for="sassign-${st.id}">${st.name}</label></div>`).join('')}
+      </div>
+    </div>`;
+  openModal('staff-modal');
+}
+
+function saveStaffAssignments() {
+  const staff=DB.get('staff')||[];
+  const stations=DB.get('stations')||[];
+  const idx=staff.findIndex(s=>s.id===_editingStaffId); if(idx===-1)return;
+  const assigned=stations.filter(s=>document.getElementById('sassign-'+s.id)?.checked).map(s=>s.id);
+  staff[idx].assignedStations=assigned; DB.set('staff',staff);
+  logAudit(currentUser.id,'admin','STAFF_ASSIGN','Updated assignments for '+staff[idx].name);
+  closeModal('staff-modal'); showToast('Assignments updated.','success'); renderStaffTab();
+}
+
+function toggleStaff(staffId) {
+  const staff=DB.get('staff')||[];
+  const idx=staff.findIndex(s=>s.id===staffId); if(idx===-1)return;
+  const s=staff[idx];
+  const action=s.isActive?'Deactivate':'Activate';
+  confirm2(action+' '+s.name+'?','This will immediately affect their portal access.',()=>{
+    staff[idx].isActive=!s.isActive; DB.set('staff',staff);
+    logAudit(currentUser.id,'admin','STAFF_TOGGLE',action+'d staff '+staffId);
+    showToast('Staff status updated.','success'); renderStaffTab();
+  });
+}
+
+// ===== PATIENTS =====
+function renderPatientsTable() {
+  const q=(document.getElementById('patient-search')?.value||'').toLowerCase();
+  const patients=DB.get('patients')||[];
+  const sessions=DB.get('sessions')||[];
+  const packages=DB.get('packages')||[];
+  const filtered=patients.filter(p=>!q||p.name?.toLowerCase().includes(q));
+  document.getElementById('patients-table').innerHTML=`<table><thead><tr><th>Name</th><th>Sex</th><th>Age</th><th>Latest APE Type</th><th>Package</th><th>Completed APEs</th><th>Consent</th></tr></thead><tbody>${filtered.map(p=>{
+    const pSess=sessions.filter(s=>s.patientId===p.id).sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+    const latest=pSess[0]; const pkg=packages.find(pk=>pk.id===latest?.packageId);
+    const completedCount=pSess.filter(s=>s.status==='completed').length;
+    const consentOk=p.consentSignedVersion===getConsentCurrentVersion();
+    return `<tr style="cursor:pointer;" onclick="showPatientDetail('${p.id}')">
+      <td><strong>${p.name||'(incomplete)'}</strong></td><td>${p.sex||'—'}</td><td>${p.age||'—'}</td>
+      <td>${latest?.apeType||'—'}</td><td>${pkg?.name||'—'}</td><td>${completedCount}</td>
+      <td><span class="badge ${consentOk?'badge-success':'badge-error'}">${consentOk?'Current':'Outdated'}</span></td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+function showPatientDetail(patientId) {
+  const patients=DB.get('patients')||[];
+  const sessions=DB.get('sessions')||[];
+  const packages=DB.get('packages')||[];
+  const stations=DB.get('stations')||[];
+  const p=patients.find(pt=>pt.id===patientId); if(!p)return;
+  const pSess=sessions.filter(s=>s.patientId===patientId).sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+  const det=document.getElementById('patient-detail-panel');
+  det.style.display='block';
+  const allergyTags=(p.allergies||[]).map(a=>`<span class="tag tag-red">${a}</span>`).join('')||'—';
+  const condTags=(p.conditions||[]).map(c=>`<span class="tag tag-amber">${c}</span>`).join('')||'—';
+
+  // Build session history with correction badges
+  const sessRows = pSess.map(s=>{
+    const pk=packages.find(pk=>pk.id===s.packageId);
+    const correctedStations=(s.stationStatuses||[]).filter(ss=>(ss.corrections||[]).length>0);
+    const corrBadges=correctedStations.map(ss=>{
+      const st=stations.find(x=>x.id===ss.stationId);
+      return `<span class="badge badge-warning" style="cursor:pointer;margin-left:4px;" onclick="showCorrectionHistory('${s.id}','${ss.stationId}')" title="View correction history">&#9998; ${st?.name||ss.stationId}</span>`;
+    }).join('');
+    return `<tr><td>${formatDate(s.startedAt)}</td><td>${s.apeType}</td><td>${pk?.name||'—'}</td><td><span class="badge ${s.status==='completed'?'badge-success':'badge-warning'}">${s.status}</span></td><td>${corrBadges||'—'}</td></tr>`;
+  }).join('');
+
+  det.innerHTML=`<div class="card"><div class="card-header"><span class="card-title">${p.name||'Patient'}</span><button class="btn btn-ghost btn-sm" onclick="document.getElementById('patient-detail-panel').style.display='none'">Close</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div><div class="kpi-label">Age / Sex</div><div>${p.age||'—'} / ${p.sex||'—'}</div></div>
+      <div><div class="kpi-label">Blood Type</div><div>${p.bloodType||'—'}</div></div>
+      <div><div class="kpi-label">Consent</div><div><span class="badge ${p.consentSignedVersion===getConsentCurrentVersion()?'badge-success':'badge-error'}">${p.consentSignedVersion||'None'}</span></div></div>
+    </div>
+    <div style="margin-bottom:12px;"><div class="kpi-label">Allergies</div><div>${allergyTags}</div></div>
+    <div style="margin-bottom:12px;"><div class="kpi-label">Conditions</div><div>${condTags}</div></div>
+    <div style="margin-bottom:12px;"><div class="kpi-label">Medications</div><div style="font-size:13px;color:var(--text-secondary);">${p.medications||'—'}</div></div>
+    <div><div class="kpi-label">Session History</div>
+      <div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>Date</th><th>Type</th><th>Package</th><th>Status</th><th>Corrections</th></tr></thead><tbody>${sessRows||'<tr><td colspan="5" style="color:var(--text-muted);padding:12px;">No sessions.</td></tr>'}</tbody></table></div>
+    </div>
+  </div>`;
+  det.scrollIntoView({behavior:'smooth'});
+}
+
+function showCorrectionHistory(sessionId, stationId) {
+  const sessions=DB.get('sessions')||[];
+  const stations=DB.get('stations')||[];
+  const staff=DB.get('staff')||[];
+  const sess=sessions.find(s=>s.id===sessionId); if(!sess)return;
+  const ss=(sess.stationStatuses||[]).find(s=>s.stationId===stationId); if(!ss)return;
+  const st=stations.find(s=>s.id===stationId);
+  const corrections=ss.corrections||[];
+  document.getElementById('correction-modal-title').textContent='Correction History — '+(st?.name||stationId);
+  const lbl=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  const kvHtml=obj=>{
+    if(!obj||!Object.keys(obj).length)return '<em style="color:var(--text-muted);">No data</em>';
+    return `<table class="kv-table">${Object.entries(obj).map(([k,v])=>`<tr><td style="color:var(--text-muted);font-size:12px;width:40%;padding:4px 0;">${lbl(k)}</td><td style="font-size:12px;padding:4px 0 4px 8px;">${typeof v==='object'?JSON.stringify(v):v}</td></tr>`).join('')}</table>`;
+  };
+  let html='';
+  if(!corrections.length){html='<p style="color:var(--text-muted);">No corrections recorded for this station.</p>';}
+  else {
+    html+=`<div style="margin-bottom:16px;"><div class="kpi-label" style="margin-bottom:8px;">Current Data</div>${kvHtml(ss.data)}</div><hr class="section-divider">`;
+    corrections.slice().reverse().forEach((c,i)=>{
+      const corrector=staff.find(s=>s.id===c.correctedByStaffId);
+      html+=`<div style="margin-bottom:16px;padding:12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:var(--radius);">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <strong style="font-size:13px;">Version ${corrections.length-i} (before correction)</strong>
+          <span style="font-size:12px;color:var(--text-muted);">${formatDateTime(c.correctedAt)} by ${corrector?.name||c.correctedByStaffId}</span>
+        </div>
+        ${kvHtml(c.previousData)}
+      </div>`;
+    });
+  }
+  document.getElementById('correction-modal-body').innerHTML=html;
+  openModal('correction-modal');
+}
+
+// ===== FEEDBACK =====
+function renderFeedbackTab() {
+  const feedback=DB.get('feedback')||[];
+  const avg=arr=>arr.length?(arr.reduce((s,n)=>s+n,0)/arr.length).toFixed(1):'—';
+  const avgStaff=avg(feedback.map(f=>f.staffRating));
+  const avgSys=avg(feedback.map(f=>f.systemRating));
+  document.getElementById('fb-kpis').innerHTML=`
+    <div class="kpi-card accent"><div class="kpi-label">Avg Staff Rating</div><div class="kpi-value">${avgStaff}</div><div class="kpi-sub">out of 5</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Avg System Rating</div><div class="kpi-value">${avgSys}</div><div class="kpi-sub">out of 5</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Total Reviews</div><div class="kpi-value">${feedback.length}</div></div>`;
+
+  const cats=['courtesy','speed','clarity','queueSystem'];
+  const catLabels={courtesy:'Courtesy',speed:'Speed',clarity:'Clarity',queueSystem:'Queue System'};
+  const catAvgs=cats.map(c=>({k:c,lbl:catLabels[c],avg:avg(feedback.map(f=>f.categories?.[c]||0))}));
+  const maxVal=5;
+  const bars=catAvgs.map(c=>{
+    const pct=parseFloat(c.avg)/maxVal*100;
+    return `<div class="bar-group">
+      <div class="bar-value">${c.avg}</div>
+      <div class="bar" style="height:${pct}%;background:var(--teal);"></div>
+      <div class="bar-label">${c.lbl}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('fb-chart').innerHTML=`<div class="bar-chart">${bars}</div>`;
+  renderFeedbackTable();
+}
+
+function renderFeedbackTable() {
+  const fromD=document.getElementById('fb-from')?.value;
+  const toD=document.getElementById('fb-to')?.value;
+  const feedback=DB.get('feedback')||[];
+  const patients=DB.get('patients')||[];
+  const filtered=feedback.filter(f=>{
+    if(fromD&&f.submittedAt<fromD)return false;
+    if(toD&&f.submittedAt>toD+'T23:59:59')return false;
+    return true;
+  }).sort((a,b)=>new Date(b.submittedAt)-new Date(a.submittedAt));
+  document.getElementById('feedback-table').innerHTML=`<table><thead><tr><th>Patient</th><th>Staff ★</th><th>System ★</th><th>Date</th><th>Comment</th></tr></thead><tbody>${filtered.map(f=>{
+    const p=patients.find(pt=>pt.id===f.patientId);
+    const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+    return `<tr><td>${p?.name||f.patientId}</td><td style="color:#F59E0B;">${stars(f.staffRating)}</td><td style="color:#F59E0B;">${stars(f.systemRating)}</td><td>${formatDate(f.submittedAt)}</td><td style="font-size:12px;color:var(--text-muted);">${f.comment||'—'}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+// ===== AUDIT LOG =====
+function renderAuditTable() {
+  const log=DB.get('auditLog')||[];
+  // Populate action type filter
+  const actionSel=document.getElementById('audit-action');
+  const types=[...new Set(log.map(l=>l.actionType))];
+  if(actionSel.options.length===1){types.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;actionSel.appendChild(o);});}
+  const aFilter=actionSel.value;
+  const rFilter=document.getElementById('audit-role')?.value||'';
+  const fromD=document.getElementById('audit-from')?.value||'';
+  const toD=document.getElementById('audit-to')?.value||'';
+  const users=DB.get('users')||[];
+  const filtered=log.filter(l=>{
+    if(aFilter&&l.actionType!==aFilter)return false;
+    if(rFilter&&l.userRole!==rFilter)return false;
+    if(fromD&&l.timestamp<fromD)return false;
+    if(toD&&l.timestamp>toD+'T23:59:59')return false;
+    return true;
+  });
+  document.getElementById('audit-table').innerHTML=`<table><thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action Type</th><th>Detail</th></tr></thead><tbody>${filtered.map(l=>{
+    const u=users.find(x=>x.id===l.userId);
+    return `<tr><td style="white-space:nowrap;font-size:12px;">${formatDateTime(l.timestamp)}</td><td style="font-size:12px;">${u?.email||l.userId}</td>
+      <td><span class="badge badge-gray">${l.userRole}</span></td>
+      <td><span class="badge badge-navy">${l.actionType}</span></td>
+      <td style="font-size:12px;color:var(--text-muted);">${l.detail}</td></tr>`;
+  }).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No log entries match filters.</td></tr>'}</tbody></table>`;
+}
+
+// ===== REPORTS =====
+function switchReport(name) {
+  document.querySelectorAll('.report-tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.report===name));
+  document.querySelectorAll('.report-section').forEach(s=>s.style.display='none');
+  document.getElementById('report-'+name).style.display='block';
+  if(name==='daily') renderDailySummary();
+  if(name==='station') renderStationPerformance();
+  if(name==='volume') renderPatientVolume();
+  if(name==='productivity') renderStaffProductivity();
+  if(name==='packages') renderPackageUsage();
+}
+
+function initReports() {
+  const today=new Date().toISOString().slice(0,10);
+  document.getElementById('rpt-daily-date').value=today;
+
+  // Populate station dropdown
+  const stSel=document.getElementById('rpt-st-station');
+  (DB.get('stations')||[]).forEach(st=>{const o=document.createElement('option');o.value=st.id;o.textContent=st.name;stSel.appendChild(o);});
+
+  // Package dropdown for volume
+  const pkgSel=document.getElementById('rpt-vol-pkg');
+  (DB.get('packages')||[]).forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;pkgSel.appendChild(o);});
+
+  // Staff dropdown for productivity
+  const staffSel=document.getElementById('rpt-prod-staff');
+  (DB.get('staff')||[]).forEach(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=s.name;staffSel.appendChild(o);});
+
+  // Default date ranges (last 30 days)
+  const d30=new Date(); d30.setDate(d30.getDate()-30);
+  const d30s=d30.toISOString().slice(0,10);
+  ['rpt-st-from','rpt-vol-from','rpt-prod-from'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=d30s;});
+  ['rpt-st-to','rpt-vol-to','rpt-prod-to'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
+
+  renderDailySummary();
+}
+
+function renderDailySummary() {
+  const date=document.getElementById('rpt-daily-date')?.value||new Date().toISOString().slice(0,10);
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const stations=DB.get('stations')||[];
+  const feedback=DB.get('feedback')||[];
+  const daySess=sessions.filter(s=>s.startedAt?.slice(0,10)===date);
+  const completed=daySess.filter(s=>s.status==='completed');
+  const inProg=daySess.filter(s=>s.status==='in-progress').length;
+  const avgDur=completed.length?Math.round(completed.reduce((a,s)=>a+(durationMinutes(s.startedAt,s.completedAt)||0),0)/completed.length):null;
+  const dayFb=feedback.filter(f=>f.submittedAt?.slice(0,10)===date);
+  const avgFb=dayFb.length?(dayFb.reduce((a,f)=>a+f.staffRating,0)/dayFb.length).toFixed(1):'—';
+  const consentIssues=daySess.filter(s=>{const p=patients.find(pt=>pt.id===s.patientId);return p&&!checkConsent(p.id);}).length;
+  const rerouteEvents=daySess.filter(s=>s.isFlaggedReroute).length;
+
+  // Station breakdown
+  const stBreakdown=stations.map(st=>{
+    const handled=daySess.filter(s=>(s.stationStatuses||[]).some(ss=>ss.stationId===st.id&&ss.status==='done')).length;
+    const times=daySess.flatMap(s=>(s.stationStatuses||[]).filter(ss=>ss.stationId===st.id&&ss.completedAt&&ss.startedAt).map(ss=>durationMinutes(ss.startedAt,ss.completedAt)||0));
+    const avgT=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):null;
+    return {name:st.name,handled,avgT,bottleneck:handled>=5};
+  }).filter(r=>r.handled>0);
+
+  const el=document.getElementById('rpt-daily-content');
+  el.innerHTML=`
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+      <div class="kpi-card accent"><div class="kpi-label">Total Patients</div><div class="kpi-value">${daySess.length}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">Completed</div><div class="kpi-value">${completed.length}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">In Progress</div><div class="kpi-value">${inProg}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">Avg Duration</div><div class="kpi-value">${avgDur!=null?avgDur+' min':'—'}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">Avg Feedback</div><div class="kpi-value">${avgFb}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">Consent Issues</div><div class="kpi-value" style="color:${consentIssues?'var(--error)':'var(--success)'}">${consentIssues}</div></div>
+      <div class="kpi-card accent"><div class="kpi-label">Reroute Events</div><div class="kpi-value">${rerouteEvents}</div></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Station</th><th>Patients Handled</th><th>Avg Time at Station</th><th>Bottleneck</th></tr></thead>
+    <tbody>${stBreakdown.length?stBreakdown.map(r=>`<tr><td>${r.name}</td><td>${r.handled}</td><td>${r.avgT!=null?r.avgT+' min':'—'}</td><td>${r.bottleneck?'<span class="badge badge-error">Yes</span>':'<span class="badge badge-success">No</span>'}</td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px;">No data for this date.</td></tr>'}</tbody></table></div>`;
+}
+
+function exportDailySummary() {
+  const date=document.getElementById('rpt-daily-date')?.value||new Date().toISOString().slice(0,10);
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const stations=DB.get('stations')||[];
+  const daySess=sessions.filter(s=>s.startedAt?.slice(0,10)===date);
+  const rows=[];
+  rows.push(['Date',date]);
+  rows.push(['Total Patients',daySess.length]);
+  rows.push(['Completed',daySess.filter(s=>s.status==='completed').length]);
+  rows.push(['In Progress',daySess.filter(s=>s.status==='in-progress').length]);
+  rows.push([]);
+  rows.push(['Station','Patients Handled','Avg Time (min)','Bottleneck']);
+  stations.forEach(st=>{
+    const handled=daySess.filter(s=>(s.stationStatuses||[]).some(ss=>ss.stationId===st.id&&ss.status==='done')).length;
+    if(!handled)return;
+    const times=daySess.flatMap(s=>(s.stationStatuses||[]).filter(ss=>ss.stationId===st.id&&ss.completedAt&&ss.startedAt).map(ss=>durationMinutes(ss.startedAt,ss.completedAt)||0));
+    const avgT=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):'';
+    rows.push([st.name,handled,avgT,handled>=5?'Yes':'No']);
+  });
+  exportCSV('daily-summary-'+date+'.csv',['Field','Value'],rows.map(r=>r.length===2?r:[r.join(' | ')]));
+}
+
+function renderStationPerformance() {
+  const stId=document.getElementById('rpt-st-station')?.value||'';
+  const from=document.getElementById('rpt-st-from')?.value||'';
+  const to=document.getElementById('rpt-st-to')?.value||new Date().toISOString().slice(0,10);
+  const sessions=DB.get('sessions')||[];
+  const stations=DB.get('stations')||[];
+  const staff=DB.get('staff')||[];
+  const filtSt=stId?[stId]:stations.map(s=>s.id);
+
+  const stData=filtSt.map(sid=>{
+    const st=stations.find(s=>s.id===sid); if(!st)return null;
+    const allSS=sessions.filter(s=>{
+      if(from&&s.startedAt?.slice(0,10)<from)return false;
+      if(to&&s.startedAt?.slice(0,10)>to)return false;
+      return true;
+    }).flatMap(s=>(s.stationStatuses||[]).filter(ss=>ss.stationId===sid&&ss.status==='done').map(ss=>({...ss,sessId:s.id})));
+    const handleTimes=allSS.filter(ss=>ss.completedAt&&ss.startedAt).map(ss=>durationMinutes(ss.startedAt,ss.completedAt)||0);
+    const avgHandle=handleTimes.length?Math.round(handleTimes.reduce((a,b)=>a+b,0)/handleTimes.length):null;
+    const staffCounts={};
+    allSS.forEach(ss=>{if(ss.handledByStaffId)staffCounts[ss.handledByStaffId]=(staffCounts[ss.handledByStaffId]||0)+1;});
+    const top3=Object.entries(staffCounts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([sid2,cnt])=>{const s=staff.find(x=>x.id===sid2);return `${s?.name||sid2} (${cnt})`;});
+    return {st,count:allSS.length,avgHandle,top3};
+  }).filter(Boolean);
+
+  const el=document.getElementById('rpt-station-content');
+  el.innerHTML=stData.length?stData.map(d=>`
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">${d.st.name}</span><span class="text-muted text-sm">${d.st.department} — Floor ${d.st.floor}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:12px;">
+        <div><div class="kpi-label">Patients Handled</div><div style="font-weight:700;font-size:20px;">${d.count}</div></div>
+        <div><div class="kpi-label">Avg Handle Time</div><div style="font-weight:700;font-size:20px;">${d.avgHandle!=null?d.avgHandle+' min':'—'}</div></div>
+        <div><div class="kpi-label">Top Staff</div><div style="font-size:13px;">${d.top3.join(', ')||'—'}</div></div>
+      </div>
+    </div>`).join('')
+    :'<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">No data for selected filters.</div>';
+}
+
+function exportStationPerformance() {
+  const rows=[];
+  const stations=DB.get('stations')||[];
+  const sessions=DB.get('sessions')||[];
+  const from=document.getElementById('rpt-st-from')?.value||'';
+  const to=document.getElementById('rpt-st-to')?.value||'';
+  stations.forEach(st=>{
+    const allSS=sessions.filter(s=>(!from||s.startedAt?.slice(0,10)>=from)&&(!to||s.startedAt?.slice(0,10)<=to)).flatMap(s=>(s.stationStatuses||[]).filter(ss=>ss.stationId===st.id&&ss.status==='done'));
+    const times=allSS.filter(ss=>ss.completedAt&&ss.startedAt).map(ss=>durationMinutes(ss.startedAt,ss.completedAt)||0);
+    const avg=times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length):'';
+    if(allSS.length) rows.push([st.name,st.department,allSS.length,avg]);
+  });
+  exportCSV('station-performance.csv',['Station','Department','Patients Handled','Avg Handle Time (min)'],rows);
+}
+
+function renderPatientVolume() {
+  const from=document.getElementById('rpt-vol-from')?.value||'';
+  const to=document.getElementById('rpt-vol-to')?.value||new Date().toISOString().slice(0,10);
+  const typeF=document.getElementById('rpt-vol-type')?.value||'';
+  const pkgF=document.getElementById('rpt-vol-pkg')?.value||'';
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const packages=DB.get('packages')||[];
+  const filtered=sessions.filter(s=>{
+    if(from&&s.startedAt?.slice(0,10)<from)return false;
+    if(to&&s.startedAt?.slice(0,10)>to)return false;
+    if(typeF&&s.apeType!==typeF)return false;
+    if(pkgF&&s.packageId!==pkgF)return false;
+    return true;
+  });
+
+  // Build date range
+  const dates=[];
+  if(from&&to){
+    const d=new Date(from);
+    const end=new Date(to);
+    while(d<=end){dates.push(d.toISOString().slice(0,10));d.setDate(d.getDate()+1);}
+  }
+
+  // Count per date
+  const counts=dates.map(date=>({date,count:filtered.filter(s=>s.startedAt?.slice(0,10)===date).length}));
+
+  // SVG chart
+  let svgHtml='<p style="color:var(--text-muted);font-size:12px;">Select a date range to see volume chart.</p>';
+  if(counts.length>1){
+    const W=680,H=240,padL=40,padB=30,padT=20,padR=20;
+    const maxCount=Math.max(...counts.map(c=>c.count),1);
+    const xStep=(W-padL-padR)/(counts.length-1||1);
+    const pts=counts.map((c,i)=>{
+      const x=padL+i*xStep;
+      const y=padT+(H-padT-padB)*(1-c.count/maxCount);
+      return {x,y,count:c.count,date:c.date};
+    });
+    const polyline=pts.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const xLabels=counts.filter((_,i)=>i===0||i===counts.length-1||i%Math.max(1,Math.floor(counts.length/6))===0).map((c,_,arr)=>{
+      const i=counts.indexOf(c);
+      const x=padL+i*xStep;
+      return `<text x="${x.toFixed(1)}" y="${H-padB+16}" text-anchor="middle" font-size="10" fill="#718096">${c.date.slice(5)}</text>`;
+    });
+    const yLabels=[0,Math.round(maxCount/2),maxCount].map(v=>{
+      const y=padT+(H-padT-padB)*(1-v/maxCount);
+      return `<text x="${padL-6}" y="${y.toFixed(1)+4}" text-anchor="end" font-size="10" fill="#718096">${v}</text>`;
+    });
+    const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--teal)"><title>${p.date}: ${p.count}</title></circle>`);
+    svgHtml=`<svg width="100%" viewBox="0 0 ${W} ${H}" style="overflow:visible;max-width:680px;">
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#E2E8F0" stroke-width="1"/>
+      <line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#E2E8F0" stroke-width="1"/>
+      <polyline points="${polyline}" fill="none" stroke="var(--teal)" stroke-width="2"/>
+      ${xLabels.join('')}${yLabels.join('')}${dots.join('')}
+    </svg>`;
+  }
+
+  // Package breakdown
+  const pkgBreakdown=(DB.get('packages')||[]).map(pkg=>{
+    const cnt=filtered.filter(s=>s.packageId===pkg.id).length;
+    const pct=filtered.length?((cnt/filtered.length)*100).toFixed(1):'0';
+    return {name:pkg.name,cnt,pct};
+  }).filter(r=>r.cnt>0);
+
+  // Gender breakdown
+  const maleCount=filtered.filter(s=>{const p=patients.find(pt=>pt.id===s.patientId);return p?.sex==='male';}).length;
+  const femaleCount=filtered.filter(s=>{const p=patients.find(pt=>pt.id===s.patientId);return p?.sex==='female';}).length;
+
+  const el=document.getElementById('rpt-volume-content');
+  el.innerHTML=`
+    <div class="card" style="margin-bottom:16px;"><div class="card-header"><span class="card-title">Patient Volume Over Time</span></div>
+      <div style="padding:16px;">${svgHtml}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card"><div class="card-header"><span class="card-title">Package Breakdown</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Package</th><th>Count</th><th>% of Total</th></tr></thead>
+        <tbody>${pkgBreakdown.map(r=>`<tr><td>${r.name}</td><td>${r.cnt}</td><td>${r.pct}%</td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--text-muted);padding:12px;">No data.</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="card"><div class="card-header"><span class="card-title">Gender Breakdown</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;">
+          <div><div class="kpi-label">Male</div><div class="kpi-value">${maleCount}</div></div>
+          <div><div class="kpi-label">Female</div><div class="kpi-value">${femaleCount}</div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function exportPatientVolume() {
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const packages=DB.get('packages')||[];
+  const from=document.getElementById('rpt-vol-from')?.value||'';
+  const to=document.getElementById('rpt-vol-to')?.value||'';
+  const filtered=sessions.filter(s=>(!from||s.startedAt?.slice(0,10)>=from)&&(!to||s.startedAt?.slice(0,10)<=to));
+  const rows=filtered.map(s=>{
+    const p=patients.find(pt=>pt.id===s.patientId);
+    const pkg=packages.find(pk=>pk.id===s.packageId);
+    return [s.startedAt?.slice(0,10),p?.name||s.patientId,p?.sex||'',s.apeType,pkg?.name||'',s.status];
+  });
+  exportCSV('patient-volume.csv',['Date','Patient','Sex','APE Type','Package','Status'],rows);
+}
+
+function renderStaffProductivity() {
+  const staffF=document.getElementById('rpt-prod-staff')?.value||'';
+  const from=document.getElementById('rpt-prod-from')?.value||'';
+  const to=document.getElementById('rpt-prod-to')?.value||'';
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const stations=DB.get('stations')||[];
+  const staffList=DB.get('staff')||[];
+  const targetStaff=staffF?[staffList.find(s=>s.id===staffF)].filter(Boolean):staffList;
+
+  const el=document.getElementById('rpt-productivity-content');
+  el.innerHTML=targetStaff.map(s=>{
+    const completions=sessions.flatMap(sess=>(sess.stationStatuses||[]).filter(ss=>{
+      if(ss.handledByStaffId!==s.id||ss.status!=='done')return false;
+      if(from&&ss.completedAt?.slice(0,10)<from)return false;
+      if(to&&ss.completedAt?.slice(0,10)>to)return false;
+      return true;
+    }).map(ss=>({...ss,patientId:sess.patientId})));
+    const days=[...new Set(completions.map(c=>c.completedAt?.slice(0,10)))].length||1;
+    const distinctStations=[...new Set(completions.map(c=>c.stationId))];
+    const distinctPatients=[...new Set(completions.map(c=>c.patientId))];
+    if(!completions.length)return '';
+    const rows=completions.sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt)).map(c=>{
+      const st=stations.find(x=>x.id===c.stationId);
+      const p=patients.find(x=>x.id===c.patientId);
+      const dur=c.startedAt&&c.completedAt?durationMinutes(c.startedAt,c.completedAt)+'min':'—';
+      return `<tr><td>${formatDate(c.completedAt)}</td><td>${st?.name||c.stationId}</td><td>${p?.name||c.patientId}</td><td>${formatDateTime(c.completedAt)}</td><td>${dur}</td></tr>`;
+    }).join('');
+    return `<div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">${s.name}</span><span class="badge badge-gray">${s.role}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px;">
+        <div><div class="kpi-label">Total Completions</div><div class="kpi-value">${completions.length}</div></div>
+        <div><div class="kpi-label">Avg / Day</div><div class="kpi-value">${(completions.length/days).toFixed(1)}</div></div>
+        <div><div class="kpi-label">Stations Covered</div><div class="kpi-value">${distinctStations.length}</div></div>
+        <div><div class="kpi-label">Patients Handled</div><div class="kpi-value">${distinctPatients.length}</div></div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Station</th><th>Patient</th><th>Completed At</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+  }).join('')||'<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">No data for selected filters.</div>';
+}
+
+function exportStaffProductivity() {
+  const sessions=DB.get('sessions')||[];
+  const patients=DB.get('patients')||[];
+  const stations=DB.get('stations')||[];
+  const staffList=DB.get('staff')||[];
+  const from=document.getElementById('rpt-prod-from')?.value||'';
+  const to=document.getElementById('rpt-prod-to')?.value||'';
+  const rows=[];
+  staffList.forEach(s=>{
+    sessions.forEach(sess=>(sess.stationStatuses||[]).filter(ss=>ss.handledByStaffId===s.id&&ss.status==='done'&&(!from||ss.completedAt?.slice(0,10)>=from)&&(!to||ss.completedAt?.slice(0,10)<=to)).forEach(ss=>{
+      const st=stations.find(x=>x.id===ss.stationId);
+      const p=patients.find(x=>x.id===sess.patientId);
+      const dur=ss.startedAt&&ss.completedAt?durationMinutes(ss.startedAt,ss.completedAt):'';
+      rows.push([s.name,s.role,st?.name||ss.stationId,p?.name||sess.patientId,ss.completedAt?.slice(0,10),dur]);
+    }));
+  });
+  exportCSV('staff-productivity.csv',['Staff','Role','Station','Patient','Date','Duration (min)'],rows);
+}
+
+function renderPackageUsage() {
+  const sessions=DB.get('sessions')||[];
+  const packages=DB.get('packages')||[];
+  const clinicalRules=DB.get('clinicalRules')||[];
+  const stations=DB.get('stations')||[];
+  const el=document.getElementById('rpt-packages-content');
+  const rows=packages.map(pkg=>{
+    const pkgSess=sessions.filter(s=>s.packageId===pkg.id);
+    const avgDur=pkgSess.filter(s=>s.completedAt).length?
+      Math.round(pkgSess.filter(s=>s.completedAt).reduce((a,s)=>a+(durationMinutes(s.startedAt,s.completedAt)||0),0)/pkgSess.filter(s=>s.completedAt).length):null;
+    // Most common condition flag across sessions
+    const condCount={};
+    pkgSess.forEach(s=>{
+      const patient=(DB.get('patients')||[]).find(p=>p.id===s.patientId);
+      (patient?.conditions||[]).forEach(c=>{condCount[c]=(condCount[c]||0)+1;});
+    });
+    const topCond=Object.entries(condCount).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+    // Most removed station
+    const removeCount={};
+    pkgSess.forEach(s=>{
+      const fullPath=pkg.stations||[];
+      const actualPath=s.calculatedPath||[];
+      fullPath.filter(id=>!actualPath.includes(id)).forEach(id=>{removeCount[id]=(removeCount[id]||0)+1;});
+    });
+    const topRemoved=Object.entries(removeCount).sort((a,b)=>b[1]-a[1])[0];
+    const removedSt=topRemoved?stations.find(st=>st.id===topRemoved[0])?.name:'—';
+    return `<tr><td><strong>${pkg.name}</strong></td><td>${pkgSess.length}</td><td>${avgDur!=null?avgDur+' min':'—'}</td><td>${topCond}</td><td>${removedSt||'—'}</td></tr>`;
+  });
+  el.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Package</th><th>Times Used</th><th>Avg Duration</th><th>Top Clinical Flag</th><th>Most Removed Station</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">No data.</td></tr>'}</tbody></table></div>`;
+}
+
+function exportPackageUsage() {
+  const sessions=DB.get('sessions')||[];
+  const packages=DB.get('packages')||[];
+  const rows=packages.map(pkg=>{
+    const pkgSess=sessions.filter(s=>s.packageId===pkg.id);
+    const completed=pkgSess.filter(s=>s.completedAt);
+    const avgDur=completed.length?Math.round(completed.reduce((a,s)=>a+(durationMinutes(s.startedAt,s.completedAt)||0),0)/completed.length):'';
+    return [pkg.name,pkgSess.length,avgDur];
+  });
+  exportCSV('package-usage.csv',['Package','Times Used','Avg Duration (min)'],rows);
+}
+
+// ===== CONFIRM HELPER =====
+function confirm2(title,msg,onOk) {
+  document.getElementById('confirm-title').textContent=title;
+  document.getElementById('confirm-message').textContent=msg;
+  document.getElementById('confirm-ok-btn').onclick=()=>{closeModal('confirm-modal');onOk();};
+  openModal('confirm-modal');
+}
+
+init();
+</script>
+</body>
+</html>

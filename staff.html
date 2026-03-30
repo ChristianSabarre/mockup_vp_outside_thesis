@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalPass — Staff Portal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="topnav">
+  <span class="topnav-brand">VitalPass</span>
+  <div class="topnav-user">
+    <strong id="nav-staff-name">—</strong>
+    <span id="nav-staff-role" class="topnav-role">Staff</span>
+    <button class="btn-signout" onclick="signOut()">Sign Out</button>
+  </div>
+</div>
+<div class="app-layout">
+  <div class="sidebar">
+    <nav>
+      <a href="#" class="active nav-link" data-tab="dashboard"><span class="nav-icon">&#9781;</span> Dashboard</a>
+      <a href="#" class="nav-link" data-tab="scan"><span class="nav-icon">&#128247;</span> Scan &amp; Queue</a>
+      <a href="#" class="nav-link" data-tab="completions"><span class="nav-icon">&#9989;</span> My Completions</a>
+    </nav>
+  </div>
+  <div class="main-content">
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-content active" id="tab-dashboard">
+      <div class="page-header"><h1 class="page-title">Dashboard</h1><p class="page-subtitle" id="dash-subtitle">Staff overview</p></div>
+      <div class="kpi-grid" id="stat-cards"></div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">All Stations Overview</span>
+          <div class="filter-row" style="margin-bottom:0;">
+            <select id="filter-load"><option value="">All Loads</option><option value="low">Low (0–2)</option><option value="moderate">Moderate (3–5)</option><option value="high">High (6+)</option></select>
+          </div>
+        </div>
+        <div class="table-wrap" id="stations-table-wrap"></div>
+      </div>
+    </div>
+
+    <!-- SCAN & QUEUE TAB -->
+    <div class="tab-content" id="tab-scan">
+      <div class="page-header"><h1 class="page-title">Scan &amp; Queue</h1><p class="page-subtitle" id="scan-subtitle">Manage your patient queue</p></div>
+      <div class="two-panel">
+        <!-- Left: QR section + Live Queue + Profile Card -->
+        <div>
+          <!-- QR scan (Registration only) or info notice — populated by renderScanTab() -->
+          <div id="qr-section" style="margin-bottom:16px;"></div>
+
+          <!-- Live queue panel -->
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header" style="padding-bottom:12px;">
+              <span class="card-title">Patients at My Stations</span>
+              <button class="btn btn-ghost btn-sm" onclick="renderQueuePanel()" style="font-size:12px;">&#8635; Refresh</button>
+            </div>
+            <div id="queue-panel" style="padding:0 4px 4px;"></div>
+          </div>
+
+          <!-- Patient Profile Card (shown after loading a patient) -->
+          <div id="patient-profile-card" style="display:none;"></div>
+        </div>
+
+        <!-- Right: Work Panel -->
+        <div id="work-panel" style="display:none;"></div>
+      </div>
+    </div>
+
+    <!-- COMPLETIONS TAB -->
+    <div class="tab-content" id="tab-completions">
+      <div class="page-header"><h1 class="page-title">My Completions</h1><p class="page-subtitle">Station records handled by you</p></div>
+      <div class="card">
+        <div class="filter-row" style="margin-bottom:16px;">
+          <input type="text" id="comp-search" placeholder="Search patient name..." style="max-width:200px;" oninput="renderCompletions()">
+          <select id="comp-station" onchange="renderCompletions()" style="max-width:200px;"><option value="">All My Stations</option></select>
+          <input type="date" id="comp-date" onchange="renderCompletions()" style="max-width:160px;">
+        </div>
+        <div class="table-wrap"><table id="completions-table">
+          <thead><tr><th>Patient Name</th><th>Station</th><th>Date</th><th>Completed At</th><th></th></tr></thead>
+          <tbody id="completions-body"></tbody>
+        </table></div>
+      </div>
+      <div id="completion-detail" style="display:none;margin-top:16px;"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Consent Blocking Overlay -->
+<div id="consent-overlay" style="display:none;position:fixed;inset:0;background:rgba(30,42,58,0.97);z-index:500;align-items:center;justify-content:center;">
+  <div style="background:white;border-radius:var(--radius-md);padding:32px;max-width:440px;width:100%;text-align:center;">
+    <div style="font-size:40px;margin-bottom:16px;">&#9888;</div>
+    <h2 style="color:var(--error);margin-bottom:12px;font-size:18px;">Consent Outdated</h2>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:20px;">Patient consent is outdated. The patient must re-sign before any data entry can proceed.</p>
+    <button class="btn btn-secondary" onclick="clearPatient()">Clear &amp; Go Back</button>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script>
+if (!requireRole('staff')) { /* redirected */ }
+let currentStaff = null, currentUser = null;
+let loadedPatient = null, loadedSession = null;
+let _correctionMode = false, _correctionStationId = null;
+
+function init() {
+  currentUser = getCurrentUser();
+  currentStaff = getCurrentStaff();
+  if (!currentStaff) { signOut(); return; }
+  document.getElementById('nav-staff-name').textContent = currentStaff.name;
+  document.getElementById('nav-staff-role').textContent = currentStaff.role;
+  document.getElementById('dash-subtitle').textContent = currentStaff.name + ' — ' + currentStaff.role;
+  renderDashboard();
+  renderScanTab();
+  renderCompletionsFilter();
+  renderCompletions();
+}
+
+// ===== TABS =====
+document.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', function(e) {
+    e.preventDefault();
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+    // Refresh queue whenever the scan tab becomes visible
+    if (this.dataset.tab === 'scan') renderQueuePanel();
+  });
+});
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const sessions = DB.get('sessions') || [];
+  const stations = DB.get('stations') || [];
+  const qState = DB.get('queueState') || {};
+  const myStations = currentStaff.assignedStations || [];
+  const today = new Date().toISOString().slice(0,10);
+
+  const activeAtMine = sessions.filter(s => s.status==='in-progress' && myStations.includes(s.currentStationId)).length;
+  const waitingAtMine = myStations.reduce((sum, stId) => sum + (qState[stId]||[]).length, 0);
+  const completedToday = sessions.filter(s => {
+    const ss = (s.stationStatuses||[]).find(st => myStations.includes(st.stationId) && st.handledByStaffId===currentStaff.id && st.completedAt?.slice(0,10)===today);
+    return !!ss;
+  }).length;
+  const totalToday = sessions.filter(s => s.startedAt?.slice(0,10)===today && (s.stationStatuses||[]).some(st=>myStations.includes(st.stationId))).length;
+
+  document.getElementById('stat-cards').innerHTML = `
+    <div class="kpi-card accent"><div class="kpi-label">Being Served (My Stations)</div><div class="kpi-value">${activeAtMine}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Waiting at My Stations</div><div class="kpi-value">${waitingAtMine}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Completed by Me Today</div><div class="kpi-value">${completedToday}</div></div>
+    <div class="kpi-card accent"><div class="kpi-label">Total Patients Today</div><div class="kpi-value">${totalToday}</div></div>`;
+
+  renderStationsTable();
+  document.getElementById('filter-load').onchange = renderStationsTable;
+}
+
+function renderStationsTable() {
+  const stations = DB.get('stations') || [];
+  const qState = DB.get('queueState') || {};
+  const filterLoad = document.getElementById('filter-load')?.value || '';
+  const rows = stations.filter(st => {
+    const depth = (qState[st.id]||[]).length;
+    if (filterLoad==='low') return depth<=2;
+    if (filterLoad==='moderate') return depth>=3&&depth<=5;
+    if (filterLoad==='high') return depth>=6;
+    return true;
+  }).map(st => {
+    const depth = (qState[st.id]||[]).length;
+    const color = depth>=6?'red':depth>=3?'yellow':'green';
+    const badgeCls = depth>=5?'badge-error':depth>=3?'badge-warning':'badge-success';
+    const pct = Math.min(100, depth/10*100);
+    const isMine = (currentStaff.assignedStations||[]).includes(st.id);
+    return `<tr>
+      <td>${st.name}${isMine?` <span class="badge badge-teal" style="margin-left:4px;font-size:10px;">Mine</span>`:''}</td>
+      <td>${st.department}</td><td>${st.floor}</td>
+      <td><strong>${depth}</strong></td>
+      <td><div class="load-bar-wrap"><div class="load-bar-fill ${color}" style="width:${pct}%"></div></div></td>
+      <td>${st.avgHandlingMinutes} min</td>
+      <td>${depth>=5?'<span class="badge badge-error">Bottleneck</span>':depth>=3?'<span class="badge badge-warning">Moderate</span>':'<span class="badge badge-success">Normal</span>'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('stations-table-wrap').innerHTML = `<table>
+    <thead><tr><th>Station</th><th>Department</th><th>Floor</th><th>Queue</th><th>Load</th><th>Avg Time</th><th>Status</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No stations match filter.</td></tr>'}</tbody>
+  </table>`;
+}
+
+// ===== LOAD PATIENT =====
+function loadPatient() {
+  const qrEl = document.getElementById('qr-input');
+  const errEl = document.getElementById('loader-error');
+  if (!qrEl || !errEl) return; // only callable when registration card is rendered
+  const input = qrEl.value.trim();
+  if (!input) { errEl.textContent='Please enter a QR code or Patient ID.'; errEl.style.display='flex'; return; }
+  errEl.style.display='none';
+
+  const patients = DB.get('patients')||[];
+  const sessions = DB.get('sessions')||[];
+
+  let patient = patients.find(p => p.qrCode===input || p.id===input.toLowerCase());
+  if (!patient) { errEl.textContent='No patient found with that QR code or ID.'; errEl.style.display='flex'; return; }
+
+  const session = sessions.find(s => s.patientId===patient.id && s.status==='in-progress');
+
+  // Check consent
+  if (!checkConsent(patient.id)) {
+    document.getElementById('consent-overlay').style.display='flex';
+    loadedPatient = patient; loadedSession = null;
+    renderProfileCard(patient, null);
+    return;
+  }
+
+  loadedPatient = patient;
+  loadedSession = session || null;
+  renderProfileCard(patient, session);
+  renderWorkPanel(patient, session);
+}
+
+function clearPatient() {
+  loadedPatient=null; loadedSession=null;
+  document.getElementById('consent-overlay').style.display='none';
+  document.getElementById('patient-profile-card').style.display='none';
+  document.getElementById('work-panel').style.display='none';
+  const qrInput=document.getElementById('qr-input');
+  if (qrInput) qrInput.value='';
+  const loaderErr=document.getElementById('loader-error');
+  if (loaderErr) loaderErr.style.display='none';
+  renderQueuePanel();
+}
+
+// ===== SCAN TAB SETUP =====
+function renderScanTab() {
+  const myStations = currentStaff.assignedStations || [];
+  const hasRegistration = myStations.includes('st1');
+  const qrSection = document.getElementById('qr-section');
+  if (!qrSection) return;
+
+  if (hasRegistration) {
+    qrSection.innerHTML = `<div class="card">
+      <div class="card-header">
+        <span class="card-title">Scan QR Code</span>
+        <span class="badge badge-teal" style="font-size:10px;">Registration Check-in Only</span>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px;">Scan a patient's QR code to register them and start their APE session.</p>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>QR Code or Patient ID</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="qr-input" placeholder="e.g. QR-P1-2024001 or p1" style="flex:1;">
+          <button class="btn btn-primary" onclick="loadPatient()">Load Patient</button>
+        </div>
+      </div>
+      <div id="loader-error" class="alert alert-error" style="display:none;margin-top:8px;"></div>
+    </div>`;
+    document.getElementById('scan-subtitle').textContent = 'Scan QR codes at Registration · Manage your patient queue';
+  } else {
+    qrSection.innerHTML = `<div class="alert alert-info" style="font-size:13px;">
+      <span>&#128247; QR scanning is handled at Registration. Your patients appear below.</span>
+    </div>`;
+    document.getElementById('scan-subtitle').textContent = 'Select a patient from your queue to begin';
+  }
+
+  renderQueuePanel();
+}
+
+// ===== LIVE QUEUE PANEL =====
+function renderQueuePanel() {
+  const el = document.getElementById('queue-panel');
+  if (!el) return;
+
+  const myStations = currentStaff.assignedStations || [];
+  const qState = DB.get('queueState') || {};
+  const sessions = DB.get('sessions') || [];
+  const patients = DB.get('patients') || [];
+  const stations = DB.get('stations') || [];
+
+  const entries = [];
+
+  for (const stId of myStations) {
+    const stObj = stations.find(s => s.id === stId);
+    if (!stObj) continue;
+    const sessionIds = qState[stId] || [];
+    sessionIds.forEach((sessId, idx) => {
+      const sess = sessions.find(s => s.id === sessId);
+      if (!sess || sess.status !== 'in-progress') return;
+      const pat = patients.find(p => p.id === sess.patientId);
+      if (!pat || !pat.name) return;
+      entries.push({
+        sessionId: sessId,
+        patientName: pat.name,
+        stationId: stId,
+        stationName: stObj.name,
+        queuePos: idx + 1,
+        queueLen: sessionIds.length,
+        estWait: (idx + 1) * (stObj.avgHandlingMinutes || 15),
+        isPriority: sess.isPriorityLane === true
+      });
+    });
+  }
+
+  // Sort: priority patients first, then by queue position within same station
+  entries.sort((a, b) => {
+    if (a.isPriority !== b.isPriority) return a.isPriority ? -1 : 1;
+    return a.queuePos - b.queuePos;
+  });
+
+  if (!entries.length) {
+    el.innerHTML = `<div style="text-align:center;padding:28px 16px;color:var(--text-muted);font-size:13px;">
+      No patients in your queue.
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = entries.map(e => {
+    const isLoaded = loadedSession && loadedSession.id === e.sessionId;
+    const priorityBadge = e.isPriority
+      ? `<span class="badge badge-warning" style="font-size:10px;margin-left:6px;">Priority</span>`
+      : '';
+    const activeBorder = isLoaded
+      ? 'border-left:3px solid var(--teal);background:#F0FDFA;'
+      : 'border-left:3px solid transparent;';
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid var(--border);${activeBorder}">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:3px;">
+          <span style="font-weight:600;font-size:13px;white-space:nowrap;">${e.patientName}</span>
+          ${priorityBadge}
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.4;">
+          ${e.stationName} &nbsp;&bull;&nbsp; Position&nbsp;<strong>${e.queuePos}</strong>&nbsp;of&nbsp;${e.queueLen} &nbsp;&bull;&nbsp; ~${e.estWait}&nbsp;min
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="loadPatientFromQueue('${e.sessionId}')"
+        style="white-space:nowrap;flex-shrink:0;${isLoaded?'background:var(--teal-dark);':''}"
+      >${isLoaded ? '&#10003; Active' : 'See Patient'}</button>
+    </div>`;
+  }).join('');
+}
+
+// ===== LOAD PATIENT FROM QUEUE =====
+function loadPatientFromQueue(sessionId) {
+  const sessions = DB.get('sessions') || [];
+  const patients = DB.get('patients') || [];
+  const sess = sessions.find(s => s.id === sessionId);
+  if (!sess) { showToast('Session not found.', 'error'); return; }
+  const pat = patients.find(p => p.id === sess.patientId);
+  if (!pat) { showToast('Patient record not found.', 'error'); return; }
+
+  // Check consent before allowing work
+  if (!checkConsent(pat.id)) {
+    document.getElementById('consent-overlay').style.display = 'flex';
+    loadedPatient = pat; loadedSession = null;
+    renderProfileCard(pat, null);
+    renderQueuePanel();
+    return;
+  }
+
+  loadedPatient = pat;
+  loadedSession = sess;
+  renderProfileCard(pat, sess);
+  renderWorkPanel(pat, sess);
+  renderQueuePanel(); // re-render to highlight the active patient
+}
+
+function renderProfileCard(patient, session) {
+  const sessions = DB.get('sessions')||[];
+  const completed = sessions.filter(s=>s.patientId===patient.id&&s.status==='completed').length;
+  const isFirst = completed===0;
+  const allergyTags = (patient.allergies||[]).map(a=>`<span class="tag tag-red">${a}</span>`).join('');
+  const condTags = (patient.conditions||[]).map(c=>`<span class="tag tag-amber">${c}</span>`).join('');
+  const visitBadge = isFirst
+    ? `<span class="badge badge-info">First Visit</span>`
+    : `<span class="badge badge-gray">Returning Patient</span>`;
+  const visitHint = isFirst
+    ? `<div class="alert alert-info" style="margin-top:12px;font-size:12px;">Verify full medical history with patient.</div>`
+    : `<div class="alert" style="margin-top:12px;font-size:12px;background:#F8FAFC;border:1px solid var(--border);color:var(--text-muted);">Spot-check for changes only.</div>`;
+
+  const el = document.getElementById('patient-profile-card');
+  el.style.display='block';
+  el.innerHTML = `<div class="card">
+    <div class="card-header"><span class="card-title">Patient Profile</span>${visitBadge}</div>
+    <div class="patient-profile">
+      <div class="patient-avatar">${patient.name?.charAt(0)||'?'}</div>
+      <div>
+        <div class="patient-name">${patient.name}</div>
+        <div class="patient-meta">
+          <span>${patient.age} yrs</span><span>${patient.sex}</span><span>Blood: ${patient.bloodType||'—'}</span>
+          <span>ID: ${patient.id}</span>
+        </div>
+        <div>${allergyTags||'<span style="font-size:12px;color:var(--text-muted);">No allergies on file</span>'}</div>
+        <div style="margin-top:4px;">${condTags||'<span style="font-size:12px;color:var(--text-muted);">No conditions on file</span>'}</div>
+      </div>
+    </div>
+    <hr class="section-divider">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px;">
+      <div><div class="kpi-label" style="margin-bottom:4px;">Medications</div><div style="color:var(--text-secondary);">${patient.medications||'None'}</div></div>
+      <div><div class="kpi-label" style="margin-bottom:4px;">Current Symptoms</div><div style="color:var(--text-secondary);">${patient.symptoms||'None'}</div></div>
+    </div>
+    <div style="margin-top:12px;font-size:13px;"><div class="kpi-label" style="margin-bottom:4px;">Medical History</div><div style="color:var(--text-secondary);">${patient.medicalHistory||'None on file'}</div></div>
+    ${visitHint}
+  </div>`;
+}
+
+function renderWorkPanel(patient, session) {
+  const wp = document.getElementById('work-panel');
+  wp.style.display='block';
+
+  if (!session) {
+    // No active session — show APE Type Assignment at Registration
+    wp.innerHTML = `<div class="card">
+      <div class="card-header"><span class="card-title">Start APE Session</span></div>
+      <div class="form-group">
+        <label>APE Type</label>
+        <div class="radio-group">
+          <label class="radio-opt"><input type="radio" name="ape-type" value="Occupational" onchange="toggleApeType()"> Occupational</label>
+          <label class="radio-opt"><input type="radio" name="ape-type" value="Walk-In" checked onchange="toggleApeType()"> Walk-In</label>
+        </div>
+      </div>
+      <div id="ape-walkin-fields">
+        <div class="form-group"><label>Package</label><select id="pkg-select">${(DB.get('packages')||[]).map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Patient Situation Notes</label><textarea id="walkin-notes" rows="3" placeholder="Any relevant notes..."></textarea></div>
+      </div>
+      <div id="ape-occ-fields" style="display:none;">
+        <div class="form-group"><label>Company</label><select id="company-select">${(DB.get('companies')||[]).map(c=>`<option value="${c.id}" data-pkg="${c.packageId}">${c.name}</option>`).join('')}</select></div>
+      </div>
+      <button class="btn btn-primary" onclick="startSession('${patient.id}')">&#9654; Start Session</button>
+    </div>`;
+    return;
+  }
+
+  const stations = DB.get('stations')||[];
+  const curSt = stations.find(s=>s.id===session.currentStationId);
+  const myStations = currentStaff.assignedStations||[];
+  const isMyStation = myStations.includes(session.currentStationId);
+  const packages = DB.get('packages')||[];
+  const pkg = packages.find(p=>p.id===session.packageId);
+
+  let header = `<div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title">Session Overview</span><span class="badge badge-warning">In Progress</span></div>
+    <div style="display:flex;gap:20px;font-size:13px;flex-wrap:wrap;">
+      <div><span class="text-muted">Type:</span> <strong>${session.apeType}</strong></div>
+      <div><span class="text-muted">Package:</span> <strong>${pkg?.name||'—'}</strong></div>
+      ${session.companyName?`<div><span class="text-muted">Company:</span> <strong>${session.companyName}</strong></div>`:''}
+      <div><span class="text-muted">Current Station:</span> <strong>${curSt?.name||'—'}</strong></div>
+    </div>
+  </div>`;
+
+  if (!isMyStation) {
+    wp.innerHTML = header + `<div class="lock-notice">&#128274; This station (<strong>${curSt?.name||'—'}</strong>) is assigned to another staff member. You cannot enter data here.</div>`;
+    return;
+  }
+
+  // Build previously-completed-by-me stations list (for corrections)
+  const completedByMe = (session.stationStatuses||[]).filter(ss =>
+    ss.status==='done' &&
+    ss.handledByStaffId===currentStaff.id &&
+    ss.stationId!=='st15'
+  );
+  const correctionLinks = completedByMe.length ? `<div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title">Previously Completed by You</span><span class="text-muted text-sm">Click to correct an entry</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding:4px 0;">
+      ${completedByMe.map(ss=>{
+        const stObj=stations.find(s=>s.id===ss.stationId);
+        const hasCorrections=(ss.corrections||[]).length>0;
+        return `<button class="btn btn-secondary btn-sm" style="border-color:${hasCorrections?'var(--warning)':'var(--border-dark)'};color:${hasCorrections?'var(--warning)':'inherit'};" onclick="loadStationForCorrection('${session.id}','${ss.stationId}')">&#9998; ${stObj?.name||ss.stationId}${hasCorrections?' (edited)':''}</button>`;
+      }).join('')}
+    </div>
+  </div>` : '';
+
+  wp.innerHTML = header + correctionLinks + `<div class="card" id="station-form-card">
+    <div class="card-header" id="station-form-card-header"><span class="card-title">${curSt?.name||'Station'}</span><span class="badge badge-teal">${curSt?.department||''}</span></div>
+    <div id="correction-banner" style="display:none;" class="alert alert-warning" style="margin-bottom:12px;">
+      <span>&#9998; You are editing a completed entry. All changes are recorded in the audit log.</span>
+      <button class="alert-close" onclick="cancelCorrection()">&#10005;</button>
+    </div>
+    <div id="station-form-body"></div>
+    <div id="form-errors" class="alert alert-error" style="display:none;margin-top:12px;"></div>
+    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;" id="form-action-row">
+      <button class="btn btn-primary" id="mark-complete-btn" onclick="markStationComplete('${session.id}','${session.currentStationId}')">&#10003; Mark Complete</button>
+    </div>
+  </div>`;
+
+  _correctionMode = false; _correctionStationId = null;
+  renderStationForm(session, session.currentStationId);
+}
+
+function toggleApeType() {
+  const val = document.querySelector('input[name="ape-type"]:checked')?.value;
+  document.getElementById('ape-walkin-fields').style.display = val==='Walk-In'?'block':'none';
+  document.getElementById('ape-occ-fields').style.display = val==='Occupational'?'block':'none';
+}
+
+function startSession(patientId) {
+  const apeType = document.querySelector('input[name="ape-type"]:checked')?.value || 'Walk-In';
+  let packageId, companyName=null, notes='';
+  if (apeType==='Occupational') {
+    const sel = document.getElementById('company-select');
+    const opt = sel?.options[sel.selectedIndex];
+    packageId = opt?.dataset?.pkg;
+    companyName = opt?.textContent||'';
+  } else {
+    packageId = document.getElementById('pkg-select')?.value;
+    notes = document.getElementById('walkin-notes')?.value||'';
+  }
+  if (!packageId) { showToast('Please select a package.','error'); return; }
+
+  const result = calculatePatientPath(patientId, packageId);
+  const sessions = DB.get('sessions')||[];
+  const allStations = DB.get('stations')||[];
+  const firstStation = result.path[0];
+
+  const newSess = {
+    id: genId('sess'),
+    patientId, packageId, apeType, companyName,
+    startedAt: new Date().toISOString(),
+    completedAt: null,
+    status: 'in-progress',
+    calculatedPath: result.path,
+    applicableSubTests: result.applicableSubTests,
+    stationStatuses: result.path.map(stId => ({
+      stationId: stId, status: stId===firstStation?'active':'pending',
+      handledByStaffId: null, startedAt: stId===firstStation?new Date().toISOString():null,
+      completedAt: null, data: {}
+    })),
+    currentStationId: firstStation,
+    queuePositions: { [firstStation]: 1 },
+    isFlaggedReroute: false,
+    notes,
+    downstreamPrefill: {}
+  };
+
+  sessions.push(newSess);
+  DB.set('sessions', sessions);
+
+  const qState = DB.get('queueState')||{};
+  if (!qState[firstStation]) qState[firstStation]=[];
+  qState[firstStation].push(newSess.id);
+  DB.set('queueState', qState);
+
+  logAudit(currentUser.id,'staff','SESSION_START','Started session '+newSess.id+' for patient '+patientId);
+  showToast('Session started successfully.','success');
+  loadedSession = newSess;
+  renderWorkPanel(loadedPatient, newSess);
+}
+
+// ===== STATION FORMS =====
+function renderStationForm(session, stationId) {
+  const body = document.getElementById('station-form-body');
+  const existingData = (session.stationStatuses||[]).find(s=>s.stationId===stationId)?.data || {};
+  const pre = session.downstreamPrefill||{};
+
+  const num=(id,label,unit='',val='')=>`<div class="form-group"><label>${label}${unit?` <span class="unit-label">${unit}</span>`:''}</label><input type="number" id="f-${id}" value="${val||''}" step="any"></div>`;
+  const txt=(id,label,val='')=>`<div class="form-group"><label>${label}</label><textarea id="f-${id}" rows="3">${val||''}</textarea></div>`;
+  const sel=(id,label,opts,val='')=>`<div class="form-group"><label>${label}</label><select id="f-${id}">${opts.map(o=>`<option${o===val?' selected':''}>${o}</option>`).join('')}</select></div>`;
+  const radio=(id,label,opts,val='')=>`<div class="form-group"><label>${label}</label><div class="radio-group">${opts.map(o=>`<label class="radio-opt"><input type="radio" name="${id}" value="${o}"${o===val?' checked':''}> ${o}</label>`).join('')}</div></div>`;
+
+  if (stationId==='st1') {
+    body.innerHTML=`<div class="alert alert-info">Registration complete. Use "Start Session" panel to assign APE type and package, then mark complete.</div>`;
+    return;
+  }
+
+  if (stationId==='st2') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${num('sysBP','Systolic BP','mmHg',d.systolicBP)} ${num('diaBP','Diastolic BP','mmHg',d.diastolicBP)}
+      ${num('hr','Heart Rate','bpm',d.heartRate)} ${num('weight','Weight','kg',d.weight)}
+      ${num('height','Height','cm',d.height)}
+    </div>
+    <div class="bmi-display"><div><div class="kpi-label">BMI</div><div class="kpi-value" id="bmi-val">—</div></div><span id="bmi-badge" class="badge badge-gray" style="margin-left:12px;">—</span></div>`;
+    ['f-weight','f-height'].forEach(id=>{document.getElementById(id)?.addEventListener('input',calcBMI);});
+    if(d.weight&&d.height) calcBMI();
+    return;
+  }
+
+  if (stationId==='st5') {
+    const subTests = session.applicableSubTests?.['st5']||[];
+    const prioritySubs = []; // could come from session
+    const allSt = DB.get('stations')||[];
+    const st5 = allSt.find(s=>s.id==='st5');
+    const conditions=(loadedPatient?.conditions||[]).map(c=>c.toLowerCase());
+    let html='';
+    if(subTests.includes('cbc')){const d=existingData.cbc||{};html+=`<div class="station-section"><div class="station-section-header">CBC (Complete Blood Count)</div><div class="station-section-body"><div class="form-row">${num('cbc-wbc','WBC','×10³/μL',d.wbc)}${num('cbc-rbc','RBC','×10⁶/μL',d.rbc)}${num('cbc-hgb','Hemoglobin','g/dL',d.hemoglobin)}${num('cbc-hct','Hematocrit','%',d.hematocrit)}${num('cbc-plt','Platelet Count','×10³/μL',d.plateletCount)}</div></div></div>`;}
+    if(subTests.includes('hbsag')){html+=`<div class="station-section"><div class="station-section-header">HBsAg</div><div class="station-section-body">${radio('hbsag','Result',['Reactive','Non-reactive'],existingData.hbsag||'Non-reactive')}</div></div>`;}
+    if(subTests.includes('fbs')){const isPriority=conditions.includes('diabetic');html+=`<div class="station-section"><div class="station-section-header">FBS${isPriority?` <span class="priority-flag">&#9888; Priority</span>`:''}</div><div class="station-section-body">${num('fbs','Fasting Blood Sugar','mg/dL',existingData.fbs)}</div></div>`;}
+    if(subTests.includes('cholipid')){const d=existingData.cholipid||{};html+=`<div class="station-section"><div class="station-section-header">Cholesterol / Lipid Panel</div><div class="station-section-body"><div class="form-row">${num('chol-total','Total Cholesterol','mg/dL',d.totalCholesterol)}${num('chol-ldl','LDL','mg/dL',d.ldl)}${num('chol-hdl','HDL','mg/dL',d.hdl)}${num('chol-trig','Triglycerides','mg/dL',d.triglycerides)}</div></div></div>`;}
+    if(subTests.includes('uricacid')){html+=`<div class="station-section"><div class="station-section-header">Uric Acid</div><div class="station-section-body">${num('uricacid','Uric Acid','mg/dL',existingData.uricacid)}</div></div>`;}
+    if(subTests.includes('creatinine')){html+=`<div class="station-section"><div class="station-section-header">Creatinine</div><div class="station-section-body">${num('creatinine','Creatinine','mg/dL',existingData.creatinine)}</div></div>`;}
+    if(subTests.includes('sgptsgot')){const d=existingData.sgptsgot||{};html+=`<div class="station-section"><div class="station-section-header">Liver Function SGPT/SGOT</div><div class="station-section-body"><div class="form-row">${num('sgpt','SGPT (ALT)','U/L',d.sgpt)}${num('sgot','SGOT (AST)','U/L',d.sgot)}</div></div></div>`;}
+    if(subTests.includes('tsh')){html+=`<div class="station-section"><div class="station-section-header">Thyroid Function TSH</div><div class="station-section-body">${num('tsh','TSH','mIU/L',existingData.tsh)}</div></div>`;}
+    if(subTests.includes('psa')){html+=`<div class="station-section"><div class="station-section-header">PSA</div><div class="station-section-body">${num('psa','PSA','ng/mL',existingData.psa)}</div></div>`;}
+    body.innerHTML=html||'<p style="color:var(--text-muted);">No applicable sub-tests for this patient.</p>';
+    return;
+  }
+
+  if (stationId==='st4') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${sel('uro-color','Color',['Yellow','Dark Yellow','Amber','Brown'],d.color)}
+      ${sel('uro-trans','Transparency',['Clear','Slightly Turbid','Turbid'],d.transparency)}
+      ${num('uro-ph','pH','',d.pH)} ${num('uro-sg','Specific Gravity','',d.specificGravity)}
+    </div><div class="form-row">
+      ${sel('uro-glucose','Glucose',['Negative','Trace','+1','+2','+3'],d.glucose)}
+      ${sel('uro-protein','Protein',['Negative','Trace','+1','+2','+3'],d.protein)}
+      ${num('uro-wbc','WBC','/hpf',d.wbc)} ${num('uro-rbc','RBC','/hpf',d.rbc)}
+      ${sel('uro-bact','Bacteria',['None','Few','Moderate','Many'],d.bacteria)}
+    </div>`;
+    return;
+  }
+
+  if (stationId==='st6') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      <div class="form-group"><label>Color</label><input type="text" id="f-fec-color" value="${d.color||''}"></div>
+      ${sel('fec-cons','Consistency',['Formed','Semi-formed','Loose','Watery'],d.consistency)}
+      ${num('fec-wbc','WBC','/hpf',d.wbc)} ${num('fec-rbc','RBC','/hpf',d.rbc)}
+    </div>${radio('fec-para','Parasites',['None','Detected'],d.parasites==='None'||!d.parasites?'None':'Detected')}
+    <div id="fec-para-txt-wrap" style="${d.parasites&&d.parasites!=='None'?'':'display:none'}"><div class="form-group"><label>Parasite Details</label><input type="text" id="f-fec-para-detail" value="${d.parasites&&d.parasites!=='None'?d.parasites:''}"></div></div>`;
+    document.querySelectorAll('input[name="fec-para"]').forEach(r=>r.addEventListener('change',()=>{document.getElementById('fec-para-txt-wrap').style.display=r.value==='Detected'&&r.checked?'block':'none';}));
+    return;
+  }
+
+  if (stationId==='st7') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${num('ecg-hr','Heart Rate','bpm',d.heartRate)}
+      ${sel('ecg-rhythm','Rhythm',['Normal Sinus','Sinus Tachycardia','Sinus Bradycardia','Atrial Fibrillation','Other'],d.rhythm)}
+      ${num('ecg-pr','PR Interval','ms',d.prInterval)} ${num('ecg-qrs','QRS Duration','ms',d.qrsDuration)} ${num('ecg-qt','QT Interval','ms',d.qtInterval)}
+    </div>${txt('ecg-interp','Interpretation',d.interpretation)}${txt('ecg-findings','Findings',d.findings)}`;
+    return;
+  }
+
+  if (stationId==='st8') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      <div class="form-group"><label>Visual Acuity — Right Eye</label><input type="text" id="f-va-right" placeholder="e.g. 20/20" value="${d.vaRight||''}"></div>
+      <div class="form-group"><label>Visual Acuity — Left Eye</label><input type="text" id="f-va-left" placeholder="e.g. 20/20" value="${d.vaLeft||''}"></div>
+      ${sel('color-vis','Color Vision',['Normal','Deficient'],d.colorVision)}
+    </div>${txt('oph-findings','Findings',d.findings)}`;
+    return;
+  }
+
+  if (stationId==='st9') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${sel('hear-right','Right Ear',['Normal','Mild Loss','Moderate Loss','Severe Loss'],d.rightEar)}
+      ${sel('hear-left','Left Ear',['Normal','Mild Loss','Moderate Loss','Severe Loss'],d.leftEar)}
+    </div>${txt('hear-findings','Findings',d.findings)}`;
+    return;
+  }
+
+  if (stationId==='st10') {
+    const subTests = session.applicableSubTests?.['st10']||[];
+    let html='';
+    if(subTests.includes('cxr')){const d=existingData.cxr||{};html+=`<div class="station-section"><div class="station-section-header">Chest X-Ray</div><div class="station-section-body">${txt('cxr-findings','Findings',d.findings)}${txt('cxr-impression','Impression',d.impression)}</div></div>`;}
+    if(subTests.includes('wau')){const d=existingData.wau||{};html+=`<div class="station-section"><div class="station-section-header">Whole Abdomen Ultrasound</div><div class="station-section-body">${txt('wau-findings','Findings',d.findings)}${txt('wau-impression','Impression',d.impression)}</div></div>`;}
+    if(subTests.includes('pus')){const d=existingData.pus||{};html+=`<div class="station-section"><div class="station-section-header">Pelvic Ultrasound</div><div class="station-section-body">${txt('pus-findings','Findings',d.findings)}${txt('pus-impression','Impression',d.impression)}</div></div>`;}
+    if(subTests.includes('mammo')){const d=existingData.mammo||{};html+=`<div class="station-section"><div class="station-section-header">Mammography</div><div class="station-section-body">${txt('mammo-findings','Findings',d.findings)}${sel('mammo-birads','BIRADS Category',['0','1','2','3','4','5','6'],d.birads||'')}${txt('mammo-rec','Recommendation',d.recommendation)}</div></div>`;}
+    body.innerHTML=html||'<p style="color:var(--text-muted);">No applicable imaging sub-tests for this patient.</p>';
+    return;
+  }
+
+  if (stationId==='st11') {
+    const d=existingData;
+    body.innerHTML=`${txt('dental-notes','Dental Formula Notes',d.dentalNotes)}
+    <div class="form-row">${radio('cavities','Cavities Present',['Yes','No'],d.cavities||'No')}${sel('gum-health','Gum Health',['Healthy','Mild Gingivitis','Moderate Gingivitis','Periodontitis'],d.gumHealth)}</div>
+    ${txt('dental-rec','Recommendations',d.recommendations)}`;
+    return;
+  }
+
+  if (stationId==='st12') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${radio('meth','Methamphetamine',['Negative','Positive'],d.methamphetamine||'Negative')}
+      ${radio('thc','THC',['Negative','Positive'],d.thc||'Negative')}
+    </div>
+    <div class="form-group"><label>Other Substances Tested</label><input type="text" id="f-other-sub" value="${d.otherSubstances||''}"></div>
+    ${txt('drug-findings','Findings',d.findings)}`;
+    return;
+  }
+
+  if (stationId==='st13') {
+    const d=existingData;
+    body.innerHTML=`<div class="form-row">
+      ${num('fvc','FVC','L',d.fvc)} ${num('fev1','FEV1','L',d.fev1)}
+      <div class="form-group"><label>FEV1/FVC Ratio <span class="unit-label">%</span></label><input type="number" id="f-fev1fvc" readonly style="background:#F8FAFC;"></div>
+      ${num('pef','PEF','L/min',d.pef)}
+    </div>
+    ${sel('pft-interp','Interpretation',['Normal','Mild Obstruction','Moderate Obstruction','Severe Obstruction','Restrictive Pattern'],d.interpretation)}
+    ${txt('pft-findings','Findings',d.findings)}`;
+    ['f-fvc','f-fev1'].forEach(id=>document.getElementById(id)?.addEventListener('input',calcFEV1FVC));
+    if(d.fvc&&d.fev1) calcFEV1FVC();
+    return;
+  }
+
+  if (stationId==='st3') {
+    const d=existingData;
+    const preFields = pre.systolicBP?`<div class="alert alert-info" style="font-size:12px;margin-bottom:12px;">Vital Signs pre-filled from earlier station: BP ${pre.systolicBP}/${pre.diastolicBP} mmHg, HR ${pre.heartRate} bpm, Wt ${pre.weight}kg, Ht ${pre.height}cm</div>`:'';
+    body.innerHTML=preFields+`
+    ${txt('pe-general','General Appearance',d.generalAppearance)} ${txt('pe-heent','HEENT',d.heent)}
+    ${txt('pe-neck','Neck',d.neck)} ${txt('pe-chest','Chest / Lungs',d.chestLungs)}
+    ${txt('pe-heart','Heart',d.heart)} ${txt('pe-abdomen','Abdomen',d.abdomen)}
+    ${txt('pe-extremities','Extremities',d.extremities)} ${txt('pe-skin','Skin',d.skin)}
+    ${txt('pe-assessment','Overall Assessment',d.overallAssessment)}`;
+    return;
+  }
+
+  if (stationId==='st14') {
+    const d=existingData;
+    body.innerHTML=`${txt('occ-history','Occupational History',d.occupationalHistory)}
+    <div class="form-group"><label>Hazard Exposure</label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);">
+        ${['Chemical','Physical','Biological','Ergonomic','Psychosocial'].map(h=>`<div class="form-check"><input type="checkbox" id="hz-${h.toLowerCase()}" value="${h}"${(d.hazardExposure||[]).includes(h)?' checked':''}><label for="hz-${h.toLowerCase()}">${h}</label></div>`).join('')}
+      </div>
+    </div>
+    ${sel('fit-work','Fitness for Work',['Fit','Fit with Restrictions','Temporarily Unfit','Permanently Unfit'],d.fitnessForWork)}
+    ${txt('occ-rec','Recommendations',d.recommendations)}`;
+    return;
+  }
+
+  if (stationId==='st15') {
+    const path = session.calculatedPath||[];
+    const statuses = session.stationStatuses||[];
+    const nonFinal = path.filter(id=>id!=='st15');
+    const allDone = nonFinal.every(id=>(statuses.find(s=>s.stationId===id)?.status==='done'));
+    const allStations = DB.get('stations')||[];
+    const rows = path.map(id=>{
+      const st=allStations.find(s=>s.id===id);
+      const ss=statuses.find(s=>s.stationId===id);
+      return `<tr><td>${st?.name||id}</td><td><span class="badge ${ss?.status==='done'?'badge-success':'badge-warning'}">${ss?.status||'pending'}</span></td><td>${ss?.completedAt?formatDateTime(ss.completedAt):'—'}</td></tr>`;
+    }).join('');
+    body.innerHTML=`${allDone?'<div class="all-done-banner">&#10003; All stations complete. Ready to issue Medical Certificate.</div>':'<div class="alert alert-warning">Some stations are not yet complete. Medical Certificate cannot be issued until all stations are done.</div>'}
+    <div class="table-wrap" style="margin-bottom:16px;"><table><thead><tr><th>Station</th><th>Status</th><th>Completed</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <button class="btn btn-primary" id="issue-cert-btn" ${allDone?'':'disabled'} onclick="issueCertificate('${session.id}')">&#127861; Issue Medical Certificate</button>`;
+    return;
+  }
+
+  body.innerHTML=`<p style="color:var(--text-muted);">Form for this station type is not yet configured.</p>`;
+}
+
+function calcBMI() {
+  const w=parseFloat(document.getElementById('f-weight')?.value);
+  const h=parseFloat(document.getElementById('f-height')?.value);
+  if (!w||!h||h===0) return;
+  const bmi=(w/Math.pow(h/100,2)).toFixed(1);
+  document.getElementById('bmi-val').textContent=bmi;
+  let cat='Normal',cls='badge-success';
+  if(bmi<18.5){cat='Underweight';cls='badge-info';}
+  else if(bmi>=25&&bmi<30){cat='Overweight';cls='badge-warning';}
+  else if(bmi>=30){cat='Obese';cls='badge-error';}
+  const badge=document.getElementById('bmi-badge');
+  badge.textContent=cat; badge.className='badge '+cls;
+}
+
+function calcFEV1FVC() {
+  const fvc=parseFloat(document.getElementById('f-fvc')?.value);
+  const fev1=parseFloat(document.getElementById('f-fev1')?.value);
+  const el=document.getElementById('f-fev1fvc');
+  if(el&&fvc&&fev1) el.value=((fev1/fvc)*100).toFixed(1);
+}
+
+function collectFormData(session, stationId) {
+  const g=(id)=>document.getElementById('f-'+id)?.value||'';
+  const gr=(name)=>document.querySelector(`input[name="${name}"]:checked`)?.value||'';
+  const gs=(id)=>document.getElementById('f-'+id)?.value||'';
+
+  if(stationId==='st1') return {};
+  if(stationId==='st2') return {systolicBP:parseFloat(g('sysBP'))||null,diastolicBP:parseFloat(g('diaBP'))||null,heartRate:parseFloat(g('hr'))||null,weight:parseFloat(g('weight'))||null,height:parseFloat(g('height'))||null,bmi:parseFloat(document.getElementById('bmi-val')?.textContent)||null};
+  if(stationId==='st4') return {color:gs('uro-color'),transparency:gs('uro-trans'),pH:parseFloat(g('uro-ph'))||null,specificGravity:parseFloat(g('uro-sg'))||null,glucose:gs('uro-glucose'),protein:gs('uro-protein'),wbc:parseFloat(g('uro-wbc'))||null,rbc:parseFloat(g('uro-rbc'))||null,bacteria:gs('uro-bact')};
+  if(stationId==='st5') {
+    const subs=session.applicableSubTests?.['st5']||[];
+    const data={};
+    if(subs.includes('cbc'))data.cbc={wbc:parseFloat(g('cbc-wbc'))||null,rbc:parseFloat(g('cbc-rbc'))||null,hemoglobin:parseFloat(g('cbc-hgb'))||null,hematocrit:parseFloat(g('cbc-hct'))||null,plateletCount:parseFloat(g('cbc-plt'))||null};
+    if(subs.includes('hbsag'))data.hbsag=gr('hbsag');
+    if(subs.includes('fbs'))data.fbs=parseFloat(g('fbs'))||null;
+    if(subs.includes('cholipid'))data.cholipid={totalCholesterol:parseFloat(g('chol-total'))||null,ldl:parseFloat(g('chol-ldl'))||null,hdl:parseFloat(g('chol-hdl'))||null,triglycerides:parseFloat(g('chol-trig'))||null};
+    if(subs.includes('uricacid'))data.uricacid=parseFloat(g('uricacid'))||null;
+    if(subs.includes('creatinine'))data.creatinine=parseFloat(g('creatinine'))||null;
+    if(subs.includes('sgptsgot'))data.sgptsgot={sgpt:parseFloat(g('sgpt'))||null,sgot:parseFloat(g('sgot'))||null};
+    if(subs.includes('tsh'))data.tsh=parseFloat(g('tsh'))||null;
+    if(subs.includes('psa'))data.psa=parseFloat(g('psa'))||null;
+    return data;
+  }
+  if(stationId==='st6'){const paraVal=gr('fec-para');return{color:g('fec-color'),consistency:gs('fec-cons'),wbc:parseFloat(g('fec-wbc'))||null,rbc:parseFloat(g('fec-rbc'))||null,parasites:paraVal==='Detected'?(g('fec-para-detail')||'Detected'):'None'};}
+  if(stationId==='st7')return{heartRate:parseFloat(g('ecg-hr'))||null,rhythm:gs('ecg-rhythm'),prInterval:parseFloat(g('ecg-pr'))||null,qrsDuration:parseFloat(g('ecg-qrs'))||null,qtInterval:parseFloat(g('ecg-qt'))||null,interpretation:g('ecg-interp'),findings:g('ecg-findings')};
+  if(stationId==='st8')return{vaRight:g('va-right'),vaLeft:g('va-left'),colorVision:gs('color-vis'),findings:g('oph-findings')};
+  if(stationId==='st9')return{rightEar:gs('hear-right'),leftEar:gs('hear-left'),findings:g('hear-findings')};
+  if(stationId==='st10'){
+    const subs=session.applicableSubTests?.['st10']||[];
+    const data={};
+    if(subs.includes('cxr'))data.cxr={findings:g('cxr-findings'),impression:g('cxr-impression')};
+    if(subs.includes('wau'))data.wau={findings:g('wau-findings'),impression:g('wau-impression')};
+    if(subs.includes('pus'))data.pus={findings:g('pus-findings'),impression:g('pus-impression')};
+    if(subs.includes('mammo'))data.mammo={findings:g('mammo-findings'),birads:gs('mammo-birads'),recommendation:g('mammo-rec')};
+    return data;
+  }
+  if(stationId==='st11')return{dentalNotes:g('dental-notes'),cavities:gr('cavities'),gumHealth:gs('gum-health'),recommendations:g('dental-rec')};
+  if(stationId==='st12')return{methamphetamine:gr('meth'),thc:gr('thc'),otherSubstances:g('other-sub'),findings:g('drug-findings')};
+  if(stationId==='st13'){const fvc=parseFloat(g('fvc'))||null,fev1=parseFloat(g('fev1'))||null;return{fvc,fev1,fev1fvc:fvc&&fev1?parseFloat(((fev1/fvc)*100).toFixed(1)):null,pef:parseFloat(g('pef'))||null,interpretation:gs('pft-interp'),findings:g('pft-findings')};}
+  if(stationId==='st3')return{generalAppearance:g('pe-general'),heent:g('pe-heent'),neck:g('pe-neck'),chestLungs:g('pe-chest'),heart:g('pe-heart'),abdomen:g('pe-abdomen'),extremities:g('pe-extremities'),skin:g('pe-skin'),overallAssessment:g('pe-assessment')};
+  if(stationId==='st14'){const hazards=['Chemical','Physical','Biological','Ergonomic','Psychosocial'].filter(h=>document.getElementById('hz-'+h.toLowerCase())?.checked);return{occupationalHistory:g('occ-history'),hazardExposure:hazards,fitnessForWork:gs('fit-work'),recommendations:g('occ-rec')};}
+  return {};
+}
+
+function markStationComplete(sessionId, stationId) {
+  const sessions=DB.get('sessions')||[];
+  const idx=sessions.findIndex(s=>s.id===sessionId);
+  if(idx===-1)return;
+  const session=sessions[idx];
+  const data=collectFormData(session,stationId);
+  const errEl=document.getElementById('form-errors');
+  errEl.style.display='none';
+
+  const ssIdx=(session.stationStatuses||[]).findIndex(s=>s.stationId===stationId);
+  if(ssIdx===-1)return;
+
+  session.stationStatuses[ssIdx]={...session.stationStatuses[ssIdx],status:'done',handledByStaffId:currentStaff.id,completedAt:new Date().toISOString(),data};
+
+  // Downstream prefill for vitals
+  if(stationId==='st2'&&data.systolicBP){session.downstreamPrefill={systolicBP:data.systolicBP,diastolicBP:data.diastolicBP,heartRate:data.heartRate,weight:data.weight,height:data.height};}
+
+  // Remove from current queue
+  const qState=DB.get('queueState')||{};
+  if(qState[stationId]){qState[stationId]=qState[stationId].filter(id=>id!==sessionId);}
+  DB.set('queueState',qState);
+
+  sessions[idx]=session;
+  DB.set('sessions',sessions);
+  logAudit(currentUser.id,'staff','STATION_COMPLETE','Completed '+stationId+' for patient '+session.patientId+' in session '+sessionId);
+
+  advancePatient(sessionId);
+
+  // Reload
+  loadedSession=(DB.get('sessions')||[]).find(s=>s.id===sessionId);
+  showToast('Station marked complete.','success');
+  renderQueuePanel();
+  renderWorkPanel(loadedPatient,loadedSession);
+  renderDashboard();
+}
+
+// ===== CORRECTION FUNCTIONS =====
+function loadStationForCorrection(sessionId, stationId) {
+  const sessions = DB.get('sessions')||[];
+  const session = sessions.find(s=>s.id===sessionId);
+  if (!session) return;
+  const ss = (session.stationStatuses||[]).find(s=>s.stationId===stationId);
+  if (!ss || ss.status!=='done') { showToast('Station not found or not completed.','error'); return; }
+
+  const stations = DB.get('stations')||[];
+  const stObj = stations.find(s=>s.id===stationId);
+
+  // Update header
+  const hdr = document.getElementById('station-form-card-header');
+  if (hdr) hdr.innerHTML = `<span class="card-title">&#9998; Correcting: ${stObj?.name||stationId}</span><span class="badge" style="background:var(--warning);color:#fff;">Correction Mode</span>`;
+
+  // Show correction banner
+  const banner = document.getElementById('correction-banner');
+  if (banner) banner.style.display = 'flex';
+
+  // Swap button
+  const actionRow = document.getElementById('form-action-row');
+  if (actionRow) actionRow.innerHTML = `
+    <button class="btn btn-primary" style="background:var(--warning);border-color:var(--warning);" onclick="saveCorrection('${sessionId}','${stationId}')">&#10003; Save Correction</button>
+    <button class="btn btn-secondary" style="margin-left:8px;" onclick="cancelCorrection()">&#10005; Cancel</button>`;
+
+  // Set correction mode globals
+  _correctionMode = true;
+  _correctionStationId = stationId;
+
+  // Render form pre-filled with existing data
+  renderStationForm(session, stationId);
+}
+
+function cancelCorrection() {
+  _correctionMode = false;
+  _correctionStationId = null;
+  if (!loadedSession) return;
+
+  const sessions = DB.get('sessions')||[];
+  const freshSession = sessions.find(s=>s.id===loadedSession.id)||loadedSession;
+  const stations = DB.get('stations')||[];
+  const curSt = stations.find(s=>s.id===freshSession.currentStationId);
+
+  // Restore header
+  const hdr = document.getElementById('station-form-card-header');
+  if (hdr) hdr.innerHTML = `<span class="card-title">${curSt?.name||'Station'}</span><span class="badge badge-teal">${curSt?.department||''}</span>`;
+
+  // Hide correction banner
+  const banner = document.getElementById('correction-banner');
+  if (banner) banner.style.display = 'none';
+
+  // Restore Mark Complete button
+  const actionRow = document.getElementById('form-action-row');
+  if (actionRow) actionRow.innerHTML = `<button class="btn btn-primary" id="mark-complete-btn" onclick="markStationComplete('${freshSession.id}','${freshSession.currentStationId}')">&#10003; Mark Complete</button>`;
+
+  // Reload the current station's form
+  renderStationForm(freshSession, freshSession.currentStationId);
+}
+
+function saveCorrection(sessionId, stationId) {
+  const sessions = DB.get('sessions')||[];
+  const idx = sessions.findIndex(s=>s.id===sessionId);
+  if (idx===-1) return;
+  const session = sessions[idx];
+
+  const ssIdx = (session.stationStatuses||[]).findIndex(s=>s.stationId===stationId);
+  if (ssIdx===-1) { showToast('Station record not found.','error'); return; }
+
+  const newData = collectFormData(session, stationId);
+  const oldSS = session.stationStatuses[ssIdx];
+
+  // Snapshot old data into corrections array
+  const correctionEntry = {
+    correctedAt: new Date().toISOString(),
+    correctedByStaffId: currentStaff.id,
+    previousData: JSON.parse(JSON.stringify(oldSS.data||{}))
+  };
+  const corrections = [...(oldSS.corrections||[]), correctionEntry];
+
+  // Overwrite with new data, keep corrections history
+  session.stationStatuses[ssIdx] = { ...oldSS, data: newData, corrections };
+
+  // Warn if vitals (st2) corrected after physical exam (st3) is already done
+  if (stationId==='st2') {
+    const pe = (session.stationStatuses||[]).find(s=>s.stationId==='st3');
+    if (pe && pe.status==='done') {
+      showToast('Warning: Vital Signs corrected after Physical Exam was already completed. Downstream records may be affected.','warning');
+    }
+    // Update downstream prefill
+    if (newData.systolicBP) {
+      session.downstreamPrefill = { systolicBP:newData.systolicBP, diastolicBP:newData.diastolicBP, heartRate:newData.heartRate, weight:newData.weight, height:newData.height };
+    }
+  }
+
+  sessions[idx] = session;
+  DB.set('sessions', sessions);
+
+  logAudit(currentUser.id,'staff','STATION_DATA_CORRECTED',
+    'Corrected '+stationId+' in session '+sessionId+' for patient '+session.patientId+
+    ' (previous data snapshot saved)'
+  );
+
+  showToast('Correction saved successfully.','success');
+
+  // Exit correction mode and reload
+  _correctionMode = false;
+  _correctionStationId = null;
+  loadedSession = (DB.get('sessions')||[]).find(s=>s.id===sessionId);
+  renderWorkPanel(loadedPatient, loadedSession);
+}
+
+function issueCertificate(sessionId) {
+  const sessions=DB.get('sessions')||[];
+  const idx=sessions.findIndex(s=>s.id===sessionId);
+  if(idx===-1)return;
+  const session=sessions[idx];
+  const ssIdx=(session.stationStatuses||[]).findIndex(s=>s.stationId==='st15');
+  if(ssIdx!==-1){session.stationStatuses[ssIdx]={...session.stationStatuses[ssIdx],status:'done',handledByStaffId:currentStaff.id,startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),data:{issued:true}};}
+  session.status='completed'; session.completedAt=new Date().toISOString();
+  sessions[idx]=session; DB.set('sessions',sessions);
+  logAudit(currentUser.id,'staff','SESSION_COMPLETE','Issued certificate and completed session '+sessionId);
+  showToast('Medical Certificate issued. Session complete!','success');
+  loadedSession=sessions[idx];
+  renderQueuePanel();
+  renderWorkPanel(loadedPatient,loadedSession);
+  renderDashboard();
+}
+
+// ===== COMPLETIONS =====
+function renderCompletionsFilter() {
+  const sel=document.getElementById('comp-station');
+  (currentStaff.assignedStations||[]).forEach(id=>{
+    const st=(DB.get('stations')||[]).find(s=>s.id===id);
+    if(st){const o=document.createElement('option');o.value=id;o.textContent=st.name;sel.appendChild(o);}
+  });
+}
+
+function renderCompletions() {
+  const search=(document.getElementById('comp-search')?.value||'').toLowerCase();
+  const stFilter=document.getElementById('comp-station')?.value||'';
+  const dateFilter=document.getElementById('comp-date')?.value||'';
+  const sessions=DB.get('sessions')||[];
+  const stations=DB.get('stations')||[];
+  const patients=DB.get('patients')||[];
+  const rows=[];
+  sessions.forEach(sess=>{
+    (sess.stationStatuses||[]).forEach(ss=>{
+      if(ss.handledByStaffId!==currentStaff.id||ss.status!=='done')return;
+      if(stFilter&&ss.stationId!==stFilter)return;
+      if(dateFilter&&ss.completedAt?.slice(0,10)!==dateFilter)return;
+      const pat=patients.find(p=>p.id===sess.patientId);
+      if(search&&!pat?.name?.toLowerCase().includes(search))return;
+      const st=stations.find(s=>s.id===ss.stationId);
+      rows.push({sessId:sess.id,stId:ss.stationId,patName:pat?.name||sess.patientId,stName:st?.name||ss.stationId,date:formatDate(ss.completedAt),time:formatDateTime(ss.completedAt),data:ss.data});
+    });
+  });
+  rows.sort((a,b)=>b.time.localeCompare(a.time));
+  document.getElementById('completions-body').innerHTML=rows.length
+    ?rows.map((r,i)=>`<tr style="cursor:pointer;" onclick="showCompletionDetail(${i})"><td>${r.patName}</td><td>${r.stName}</td><td>${r.date}</td><td>${r.time}</td><td><button class="btn btn-ghost btn-sm">View</button></td></tr>`).join('')
+    :'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">No records found.</td></tr>';
+  window._compRows=rows;
+}
+
+function showCompletionDetail(idx) {
+  const r=window._compRows[idx];
+  if(!r)return;
+  const label=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  const kvRows=(obj)=>Object.entries(obj).map(([k,v])=>`<tr><td style="color:var(--text-muted);font-size:12px;width:40%;padding:5px 0;">${label(k)}</td><td style="font-size:13px;padding:5px 0 5px 8px;">${typeof v==='object'?JSON.stringify(v):v}</td></tr>`).join('');
+  const det=document.getElementById('completion-detail');
+  det.style.display='block';
+  det.innerHTML=`<div class="card"><div class="card-header"><span class="card-title">${r.stName} — ${r.patName}</span><span class="text-muted text-sm">${r.time}</span></div><table class="kv-table">${kvRows(r.data||{})}</table></div>`;
+  det.scrollIntoView({behavior:'smooth'});
+}
+
+// Auto-refresh queue when tab regains focus (e.g. after patient uses another portal tab)
+window.addEventListener('focus', function() {
+  renderQueuePanel();
+  // Also refresh work panel if a patient is currently loaded, in case their session advanced
+  if (loadedSession) {
+    const fresh = (DB.get('sessions')||[]).find(s => s.id === loadedSession.id);
+    if (fresh && fresh.currentStationId !== loadedSession.currentStationId) {
+      loadedSession = fresh;
+      renderWorkPanel(loadedPatient, loadedSession);
+    }
+  }
+});
+
+init();
+</script>
+</body>
+</html>

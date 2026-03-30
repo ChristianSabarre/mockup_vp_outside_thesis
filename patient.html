@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VitalPass — Patient Portal</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Pre-registration Wizard -->
+<div id="prereg-screen" style="display:none;min-height:100vh;background:var(--bg);align-items:center;justify-content:center;padding:24px;">
+  <div style="background:white;border:1px solid var(--border);border-radius:var(--radius-md);width:100%;max-width:640px;padding:32px;">
+    <div style="text-align:center;margin-bottom:24px;">
+      <h2 style="font-size:18px;font-weight:700;color:var(--navy);">Complete Your Patient Profile</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:4px;">Please complete your profile before accessing the portal.</p>
+    </div>
+    <div class="step-indicator">
+      <div class="step-item"><div class="step-circle active" id="step-circle-1">1</div><span class="step-label active" id="step-label-1">Personal Info</span></div>
+      <div class="step-line"></div>
+      <div class="step-item"><div class="step-circle" id="step-circle-2">2</div><span class="step-label" id="step-label-2">Consent</span></div>
+    </div>
+    <!-- Step 1 -->
+    <div class="wizard-step active" id="step1">
+      <div class="form-row">
+        <div class="form-group"><label>Full Name <span style="color:red">*</span></label><input type="text" id="pr-name" placeholder="e.g. Maria Santos"></div>
+        <div class="form-group"><label>Date of Birth <span style="color:red">*</span></label><input type="date" id="pr-dob"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Sex <span style="color:red">*</span></label><select id="pr-sex"><option value="">Select...</option><option value="male">Male</option><option value="female">Female</option></select></div>
+        <div class="form-group"><label>Blood Type</label><select id="pr-blood"><option value="">Select...</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+      </div>
+      <div class="form-group"><label>Allergies <span style="font-weight:400;text-transform:none;font-size:11px;">(comma-separated)</span></label><input type="text" id="pr-allergies" placeholder="e.g. Penicillin, Aspirin"></div>
+      <div class="form-group">
+        <label>Current Conditions</label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;padding:10px;border:1px solid var(--border-dark);border-radius:var(--radius);background:#FAFBFC;">
+          <div class="form-check"><input type="checkbox" id="cond-diabetic" value="diabetic"><label for="cond-diabetic">Diabetic</label></div>
+          <div class="form-check"><input type="checkbox" id="cond-hypertensive" value="hypertensive"><label for="cond-hypertensive">Hypertensive</label></div>
+          <div class="form-check"><input type="checkbox" id="cond-pregnant" value="pregnant"><label for="cond-pregnant">Pregnant</label></div>
+          <div class="form-check"><input type="checkbox" id="cond-heart" value="heart condition"><label for="cond-heart">Heart Condition</label></div>
+          <div class="form-check"><input type="checkbox" id="cond-asthma" value="asthma"><label for="cond-asthma">Asthma</label></div>
+          <div class="form-check"><input type="checkbox" id="cond-other"><label for="cond-other">Other:</label>
+            <input type="text" id="cond-other-text" placeholder="Specify..." style="width:130px;margin-left:4px;"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Current Medications</label><textarea id="pr-medications" rows="3" placeholder="List your current medications..."></textarea></div>
+        <div class="form-group"><label>Current Symptoms</label><textarea id="pr-symptoms" rows="3" placeholder="Describe any current symptoms..."></textarea></div>
+      </div>
+      <div class="form-group"><label>Medical History</label><textarea id="pr-history" rows="3" placeholder="Previous diagnoses, surgeries, hospitalizations..."></textarea></div>
+      <div id="step1-error" class="alert alert-error" style="display:none;"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="btn btn-primary" id="step1-next">Continue to Consent &rarr;</button></div>
+    </div>
+    <!-- Step 2 -->
+    <div class="wizard-step" id="step2">
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;max-height:180px;overflow-y:auto;font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:12px;">
+        <strong>Data Privacy Act (DPA) Consent</strong><br><br>
+        By proceeding, you consent to the collection, processing, and storage of your personal and medical information by the clinic in accordance with Republic Act No. 10173 (Data Privacy Act of 2012). Your data will be used solely for annual physical examination management and related health services. You have the right to access, correct, and request deletion of your personal data at any time. Your information will not be disclosed to third parties without your explicit consent, except as required by law.<br><br>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+      </div>
+      <div class="form-check" style="margin-bottom:14px;"><input type="checkbox" id="consent-dpa"><label for="consent-dpa">I have read and agree to the Data Privacy Act consent.</label></div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px;max-height:180px;overflow-y:auto;font-size:13px;color:var(--text-secondary);line-height:1.6;margin-bottom:12px;">
+        <strong>APE Procedure Consent</strong><br><br>
+        I voluntarily consent to undergo Annual Physical Examination (APE) procedures as outlined in this facility's standard protocol. I understand that these procedures may include vital signs monitoring, blood extraction, urinalysis, fecalysis, electrocardiogram, imaging studies, ophthalmology screening, hearing assessment, dental examination, and physical examination by a licensed physician.<br><br>
+        I acknowledge that results will be shared with me and, where applicable, with my employer. I understand that abnormal findings may require follow-up consultations. I may withdraw my consent at any time.
+      </div>
+      <div class="form-check" style="margin-bottom:20px;"><input type="checkbox" id="consent-ape"><label for="consent-ape">I have read and agree to the APE Procedure consent.</label></div>
+      <div id="step2-error" class="alert alert-error" style="display:none;"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;">
+        <button class="btn btn-secondary" id="step2-back">&larr; Back</button>
+        <button class="btn btn-primary" id="step2-submit">Complete Registration</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Consent Re-sign Modal -->
+<div class="modal-overlay" id="consent-resign-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Update Consent Signature</span><button class="modal-close" onclick="document.getElementById('consent-resign-modal').classList.remove('open')">&times;</button></div>
+    <div class="modal-body">
+      <div class="alert alert-warning">The clinic's consent policy has been updated. Please review and re-sign to continue.</div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;max-height:140px;overflow-y:auto;font-size:13px;line-height:1.6;margin:12px 0;color:var(--text-secondary);"><strong>Data Privacy Act Consent</strong><br>By proceeding, you consent to the collection, processing, and storage of your personal and medical information by the clinic in accordance with Republic Act No. 10173 (Data Privacy Act of 2012). Your data will be used solely for the purpose of annual physical examination management...</div>
+      <div class="form-check" style="margin-bottom:14px;"><input type="checkbox" id="resign-dpa"><label for="resign-dpa">I have read and agree to the DPA consent.</label></div>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;max-height:140px;overflow-y:auto;font-size:13px;line-height:1.6;margin-bottom:12px;color:var(--text-secondary);"><strong>APE Procedure Consent</strong><br>I voluntarily consent to undergo Annual Physical Examination procedures as outlined in this facility's standard protocol. I understand results will be shared with me and where applicable, with my employer...</div>
+      <div class="form-check"><input type="checkbox" id="resign-ape"><label for="resign-ape">I have read and agree to the APE Procedure consent.</label></div>
+      <div id="resign-error" class="alert alert-error" style="display:none;margin-top:12px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="document.getElementById('consent-resign-modal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" id="resign-submit">Sign &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Email Request Modal -->
+<div class="modal-overlay" id="email-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Request Results via Email</span><button class="modal-close" onclick="document.getElementById('email-modal').classList.remove('open')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label>Email Address</label><input type="email" id="email-to" placeholder="your@email.com"></div>
+      <div class="form-group"><label>Include in Email</label><div id="email-checks" style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);"></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="document.getElementById('email-modal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" id="send-email-btn">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="main-app" style="display:none;">
+  <div class="topnav">
+    <span class="topnav-brand">VitalPass</span>
+    <div class="topnav-user">
+      <strong id="nav-patient-name">—</strong>
+      <span class="topnav-role">Patient</span>
+      <button class="btn-signout" onclick="signOut()">Sign Out</button>
+    </div>
+  </div>
+  <div class="app-layout">
+    <div class="sidebar">
+      <nav>
+        <a href="#" class="active nav-link" data-tab="dashboard"><span class="nav-icon">&#9781;</span> Dashboard</a>
+        <a href="#" class="nav-link" data-tab="journey"><span class="nav-icon">&#9654;</span> APE Session</a>
+        <a href="#" class="nav-link" data-tab="results"><span class="nav-icon">&#128196;</span> My Results</a>
+        <a href="#" class="nav-link" data-tab="qr"><span class="nav-icon">&#9632;</span> My QR Code</a>
+        <a href="#" class="nav-link" data-tab="feedback"><span class="nav-icon">&#9733;</span> Feedback</a>
+        <a href="#" class="nav-link" data-tab="consent"><span class="nav-icon">&#9745;</span> Consent Status</a>
+      </nav>
+    </div>
+    <div class="main-content">
+      <div class="tab-content active" id="tab-dashboard">
+        <div class="page-header"><h1 class="page-title">Dashboard</h1><p class="page-subtitle">Overview of your APE status</p></div>
+        <div id="active-session-card"></div>
+        <div class="card" style="margin-top:16px;"><div class="card-header"><span class="card-title">Session History</span></div><div id="session-history-list"></div></div>
+      </div>
+      <div class="tab-content" id="tab-journey">
+        <div class="page-header"><h1 class="page-title">APE Session</h1><p class="page-subtitle">Track your progress through each station</p></div>
+        <div id="reroute-banner"></div><div id="journey-content"></div>
+      </div>
+      <div class="tab-content" id="tab-results">
+        <div class="page-header"><h1 class="page-title">My Results</h1><p class="page-subtitle">View your completed APE results</p></div>
+        <div id="results-content"></div>
+      </div>
+      <div class="tab-content" id="tab-qr">
+        <div class="page-header"><h1 class="page-title">My QR Code</h1><p class="page-subtitle">Present this at each station for scanning</p></div>
+        <div id="qr-content"></div>
+      </div>
+      <div class="tab-content" id="tab-feedback">
+        <div class="page-header"><h1 class="page-title">Feedback</h1><p class="page-subtitle">Rate your experience</p></div>
+        <div id="feedback-content"></div>
+      </div>
+      <div class="tab-content" id="tab-consent">
+        <div class="page-header"><h1 class="page-title">Consent Status</h1><p class="page-subtitle">Manage your signed consents</p></div>
+        <div id="consent-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script>
+if (!requireRole('patient')) { /* redirected */ }
+let currentPatient = null, currentUser = null;
+
+function init() {
+  currentUser = getCurrentUser();
+  currentPatient = getCurrentPatient();
+  if (!currentPatient || !currentPatient.name) {
+    document.getElementById('prereg-screen').style.display = 'flex';
+  } else {
+    showMainApp();
+  }
+}
+
+function showMainApp() {
+  document.getElementById('prereg-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('nav-patient-name').textContent = currentPatient.name;
+  renderDashboard(); renderJourney(); renderResults(); renderQR(); renderFeedback(); renderConsent();
+}
+
+// ===== PRE-REG =====
+document.getElementById('step1-next').addEventListener('click', function() {
+  const name = document.getElementById('pr-name').value.trim();
+  const dob = document.getElementById('pr-dob').value;
+  const sex = document.getElementById('pr-sex').value;
+  const err = document.getElementById('step1-error');
+  if (!name || !dob || !sex) { err.textContent='Please fill in all required fields.'; err.style.display='flex'; return; }
+  err.style.display='none';
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+  const c1=document.getElementById('step-circle-1'); c1.classList.remove('active'); c1.classList.add('done'); c1.textContent='✓';
+  document.getElementById('step-label-1').classList.remove('active');
+  document.getElementById('step-circle-2').classList.add('active');
+  document.getElementById('step-label-2').classList.add('active');
+});
+
+document.getElementById('step2-back').addEventListener('click', function() {
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+  const c1=document.getElementById('step-circle-1'); c1.classList.add('active'); c1.classList.remove('done'); c1.textContent='1';
+  document.getElementById('step-label-1').classList.add('active');
+  document.getElementById('step-circle-2').classList.remove('active');
+  document.getElementById('step-label-2').classList.remove('active');
+});
+
+document.getElementById('step2-submit').addEventListener('click', function() {
+  const dpaOk=document.getElementById('consent-dpa').checked;
+  const apeOk=document.getElementById('consent-ape').checked;
+  const err=document.getElementById('step2-error');
+  if (!dpaOk||!apeOk) { err.textContent='You must agree to both consents.'; err.style.display='flex'; return; }
+  err.style.display='none';
+  const name=document.getElementById('pr-name').value.trim();
+  const dob=document.getElementById('pr-dob').value;
+  const sex=document.getElementById('pr-sex').value;
+  const blood=document.getElementById('pr-blood').value;
+  const allergies=document.getElementById('pr-allergies').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const conditions=[];
+  ['diabetic','hypertensive','pregnant','heart','asthma'].forEach(id=>{
+    const cb=document.getElementById('cond-'+id); if(cb&&cb.checked) conditions.push(id==='heart'?'heart condition':id);
+  });
+  const otherCb=document.getElementById('cond-other');
+  if(otherCb&&otherCb.checked){const t=document.getElementById('cond-other-text').value.trim();if(t)conditions.push(t.toLowerCase());}
+  const dobDate=new Date(dob); const today=new Date();
+  let age=today.getFullYear()-dobDate.getFullYear();
+  if(today.getMonth()<dobDate.getMonth()||(today.getMonth()===dobDate.getMonth()&&today.getDate()<dobDate.getDate())) age--;
+  const patients=DB.get('patients')||[];
+  const idx=patients.findIndex(p=>p.id===currentPatient.id);
+  const cv=getConsentCurrentVersion();
+  patients[idx]={...patients[idx],name,dob,sex,bloodType:blood,allergies,conditions,
+    medications:document.getElementById('pr-medications').value.trim(),
+    symptoms:document.getElementById('pr-symptoms').value.trim(),
+    medicalHistory:document.getElementById('pr-history').value.trim(),
+    age,consentVersion:cv,consentSignedVersion:cv,qrCode:'QR-'+currentPatient.id.toUpperCase()+'-'+Date.now()};
+  DB.set('patients',patients); currentPatient=patients[idx];
+  logAudit(currentUser.id,'patient','PROFILE_COMPLETE','Patient '+currentPatient.id+' completed pre-registration');
+  showMainApp();
+});
+
+// ===== TABS =====
+document.querySelectorAll('.nav-link').forEach(link=>{
+  link.addEventListener('click',function(e){
+    e.preventDefault();
+    document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+    this.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+this.dataset.tab).classList.add('active');
+    if (this.dataset.tab==='qr') renderQR();
+    if (this.dataset.tab==='journey') renderJourney();
+    if (this.dataset.tab==='results') renderResults();
+    if (this.dataset.tab==='feedback') renderFeedback();
+    if (this.dataset.tab==='consent') renderConsent();
+  });
+});
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  currentPatient=getCurrentPatient();
+  const sessions=DB.get('sessions')||[];
+  const active=sessions.find(s=>s.patientId===currentPatient.id&&s.status==='in-progress');
+  const el=document.getElementById('active-session-card');
+  if (active) {
+    const stations=DB.get('stations')||[];
+    const curSt=stations.find(s=>s.id===active.currentStationId);
+    const qState=DB.get('queueState')||{};
+    const qPos=active.queuePositions?.[active.currentStationId]||1;
+    const qLen=(qState[active.currentStationId]||[]).length||1;
+    el.innerHTML=`<div class="card" style="border-left:4px solid var(--teal);margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">Active APE Session</span><span class="badge badge-warning">In Progress</span></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:12px;">
+        <div><div class="kpi-label">Current Station</div><div style="font-weight:600;">${curSt?.name||'—'}</div></div>
+        <div><div class="kpi-label">Queue Position</div><div style="font-weight:600;">${qPos} of ${qLen}</div></div>
+        <div><div class="kpi-label">Est. Wait</div><div style="font-weight:600;">~${qPos*(curSt?.avgHandlingMinutes||15)} min</div></div>
+      </div>
+      <span class="badge badge-navy">${active.apeType}</span>${active.companyName?` <span class="text-muted text-sm" style="margin-left:6px;">${active.companyName}</span>`:''}
+    </div>`;
+  } else {
+    el.innerHTML=`<div class="card" style="margin-bottom:16px;text-align:center;padding:32px;color:var(--text-muted);">No active APE session. Visit the clinic to begin your examination.</div>`;
+  }
+  const packages=DB.get('packages')||[];
+  const all=sessions.filter(s=>s.patientId===currentPatient.id).sort((a,b)=>new Date(b.startedAt)-new Date(a.startedAt));
+  const histEl=document.getElementById('session-history-list');
+  if (!all.length) { histEl.innerHTML='<p style="padding:16px;color:var(--text-muted);font-size:13px;">No sessions yet.</p>'; return; }
+  histEl.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Date</th><th>APE Type</th><th>Package</th><th>Status</th></tr></thead><tbody>${all.map(s=>{
+    const pkg=packages.find(p=>p.id===s.packageId);
+    return `<tr><td>${formatDate(s.startedAt)}</td><td>${s.apeType}</td><td>${pkg?.name||'—'}</td><td><span class="badge ${s.status==='completed'?'badge-success':'badge-warning'}">${s.status}</span></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+// ===== JOURNEY =====
+function buildSessionTimeline(sess) {
+  const stations=DB.get('stations')||[];
+  const qState=DB.get('queueState')||{};
+  const path=sess.calculatedPath||[];
+  const statuses=sess.stationStatuses||[];
+  const staffList=DB.get('staff')||[];
+  return `<div class="timeline">${path.map((stId,i)=>{
+    const st=stations.find(s=>s.id===stId);
+    const ss=statuses.find(s=>s.stationId===stId);
+    const status=ss?.status||'pending';
+    const isActive=stId===sess.currentStationId && sess.status==='in-progress';
+    const isDone=status==='done';
+    const dotCls=isDone?'done':isActive?'active':'pending';
+    const dotIcon=isDone?'&#10003;':(i+1);
+    const bdgCls=isDone?'badge-success':isActive?'badge-warning':'badge-gray';
+    const bdgTxt=isDone?'Done':isActive?'Active':'Pending';
+    const handler=staffList.find(s=>s.id===ss?.handledByStaffId);
+    let meta=`${st?.department||''} &bull; Floor ${st?.floor||'—'}`;
+    if (ss?.completedAt) meta+=` &bull; ${formatDateTime(ss.startedAt)} &rarr; ${formatDateTime(ss.completedAt)}`;
+    else if (ss?.startedAt) meta+=` &bull; Started ${formatDateTime(ss.startedAt)}`;
+    if (handler) meta+=` &bull; <em>${handler.name}</em>`;
+    let qInfo='';
+    if (isActive) {
+      const qPos=sess.queuePositions?.[stId]||1;
+      const qLen=(qState[stId]||[]).length||1;
+      qInfo=`<div class="queue-info" style="margin-top:10px;">Position in queue: <strong>${qPos} of ${qLen}</strong> &nbsp;&bull;&nbsp; Est. wait: <strong>~${qPos*(st?.avgHandlingMinutes||15)} min</strong></div>`;
+    }
+    const viewBtn=isDone
+      ?`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();toggleJourneyData('jd-${sess.id}-${stId}',this)">&#9660; View Results</button>
+        </div>`
+      :'';
+    const dataPanel=isDone
+      ?`<div class="collapsible-body" id="jd-${sess.id}-${stId}" style="background:#FAFBFC;border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius-md) var(--radius-md);margin-top:-1px;">
+          <div style="padding:14px 16px;">${renderStationData(stId,ss?.data||{})}</div>
+        </div>`
+      :'';
+    return `<div class="timeline-item">
+      <div class="timeline-dot ${dotCls}">${dotIcon}</div>
+      <div class="timeline-body">
+        <div class="timeline-card${isActive?' active':''}">
+          <div class="timeline-card-title">${st?.name||stId} <span class="badge ${bdgCls}">${bdgTxt}</span></div>
+          <div class="timeline-card-meta">${meta}</div>${qInfo}${viewBtn}
+        </div>
+        ${dataPanel}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderJourney() {
+  currentPatient=getCurrentPatient();
+  const sessions=DB.get('sessions')||[];
+  const active=sessions.find(s=>s.patientId===currentPatient.id&&s.status==='in-progress');
+  document.getElementById('reroute-banner').innerHTML='';
+  if (!active) {
+    document.getElementById('journey-content').innerHTML=`<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">No active APE session at this time. Visit the clinic to begin your next APE.</div>`;
+    return;
+  }
+  if (active.isFlaggedReroute) {
+    document.getElementById('reroute-banner').innerHTML=`<div class="alert alert-info" style="margin-bottom:16px;">
+      <div><strong>&#9654; Shorter queue available!</strong> A station with fewer patients is available.</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn btn-primary btn-sm" onclick="doReroute('${active.id}',true)">Accept Reroute</button>
+        <button class="btn btn-secondary btn-sm" onclick="doReroute('${active.id}',false)">Decline</button>
+      </div>
+    </div>`;
+  }
+  document.getElementById('journey-content').innerHTML=buildSessionTimeline(active);
+}
+
+function toggleJourneyData(panelId, btn) {
+  const panel=document.getElementById(panelId);
+  if (!panel) return;
+  const isOpen=panel.classList.toggle('open');
+  btn.innerHTML=isOpen?'&#9650; Hide Results':'&#9660; View Results';
+}
+
+function renderStationData(stationId, data) {
+  if (!data||!Object.keys(data).length) return '<p style="color:var(--text-muted);font-size:13px;margin:0;">No data recorded for this station.</p>';
+  const lbl=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  const primRow=(k,v)=>`<tr>
+    <td style="color:var(--text-muted);font-size:12px;width:45%;padding:4px 0;vertical-align:top;">${lbl(k)}</td>
+    <td style="font-size:13px;padding:4px 0 4px 10px;font-weight:500;">${(v===null||v===undefined)?'—':v}</td>
+  </tr>`;
+  const subHead=k=>`<tr><td colspan="2" style="padding:8px 0 2px 0;">
+    <span style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:0.05em;">${lbl(k)}</span>
+  </td></tr>`;
+  let rows='';
+  for (const [k,v] of Object.entries(data)) {
+    if (v!==null && v!==undefined && typeof v==='object' && !Array.isArray(v)) {
+      // Nested object → subsection heading then its key/value rows
+      rows+=subHead(k);
+      for (const [k2,v2] of Object.entries(v)) rows+=primRow(k2,v2);
+    } else if (Array.isArray(v)) {
+      rows+=primRow(k, v.length ? v.join(', ') : 'None');
+    } else {
+      rows+=primRow(k,v);
+    }
+  }
+  return `<table class="kv-table" style="width:100%;">${rows}</table>`;
+}
+
+function doReroute(sessId,accept) {
+  const sessions=DB.get('sessions')||[]; const idx=sessions.findIndex(s=>s.id===sessId); if(idx===-1)return;
+  sessions[idx].isFlaggedReroute=false; DB.set('sessions',sessions);
+  if(accept) showToast('Reroute accepted. Proceed to the suggested station.','success');
+  renderJourney();
+}
+
+// ===== RESULTS =====
+function renderResults() {
+  currentPatient=getCurrentPatient();
+  const sessions=(DB.get('sessions')||[]).filter(s=>s.patientId===currentPatient.id&&s.status==='completed').sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+  const el=document.getElementById('results-content');
+  if (!sessions.length) { el.innerHTML='<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">No completed APE sessions yet.</div>'; return; }
+  const packages=DB.get('packages')||[];
+  el.innerHTML=sessions.map(sess=>{
+    const pkg=packages.find(p=>p.id===sess.packageId);
+    return `<div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 16px 12px;">
+        <div>
+          <span style="font-weight:600;">${formatDate(sess.completedAt)}</span>
+          <span class="badge badge-navy" style="margin-left:8px;">${sess.apeType}</span>
+          <span class="text-muted text-sm" style="margin-left:8px;">${pkg?.name||'—'}</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="openEmailModal('${sess.id}')">&#9993; Request PDF via Email</button>
+      </div>
+      <div style="padding:0 16px 16px;">${buildSessionTimeline(sess)}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildSessionResults(sess) {
+  const stations=DB.get('stations')||[];
+  const done=(sess.stationStatuses||[]).filter(s=>s.status==='done'&&s.stationId!=='st15');
+  if (!done.length) return '<p style="padding:16px;color:var(--text-muted);">No station data available.</p>';
+  return done.map(ss=>{
+    const st=stations.find(s=>s.id===ss.stationId);
+    const hasCorrections=(ss.corrections||[]).length>0;
+    const correctedBadge=hasCorrections?'<span class="badge badge-warning" style="font-size:10px;margin-left:6px;">Edited</span>':'';
+    return `<div class="station-section" style="margin:0 0 8px 0;">
+      <div class="station-section-header collapsible-header" onclick="toggleCollapse('sr-${sess.id}-${ss.stationId}',this)">
+        <span>${st?.name||ss.stationId}${correctedBadge}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:11px;color:var(--text-muted);">Click to expand</span>
+          <span class="chevron">&#9654;</span>
+        </div>
+      </div>
+      <div class="collapsible-body" id="sr-${sess.id}-${ss.stationId}">
+        <div style="padding:16px;">${renderDataReadonly(ss.stationId,ss.data||{})}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDataReadonly(stId,data) {
+  if (!data||!Object.keys(data).length) return '<p style="color:var(--text-muted);font-size:13px;">No data recorded.</p>';
+  const lbl=k=>k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+  const row=(k,v)=>`<tr><td style="color:var(--text-muted);font-size:12px;width:40%;padding:5px 0;">${lbl(k)}</td><td style="padding:5px 0 5px 8px;font-size:13px;">${v}</td></tr>`;
+  if (stId==='st5') {
+    const names={cbc:'CBC',hbsag:'HBsAg',fbs:'FBS (mg/dL)',cholipid:'Cholesterol Panel',uricacid:'Uric Acid (mg/dL)',creatinine:'Creatinine (mg/dL)',sgptsgot:'SGPT/SGOT',tsh:'TSH (mIU/L)',psa:'PSA (ng/mL)'};
+    return `<table class="kv-table">${Object.entries(data).map(([k,v])=>{
+      const val=typeof v==='object'?Object.entries(v).map(([k2,v2])=>`${k2.toUpperCase()}: ${v2}`).join(' / '):v;
+      return row(names[k]||lbl(k),val);
+    }).join('')}</table>`;
+  }
+  if (stId==='st10') {
+    const names={cxr:'Chest X-Ray',wau:'Whole Abdomen Ultrasound',pus:'Pelvic Ultrasound',mammo:'Mammography'};
+    return Object.entries(data).map(([k,v])=>{
+      if (typeof v==='object') return `<div style="margin-bottom:12px;"><strong style="font-size:13px;">${names[k]||lbl(k)}</strong><table class="kv-table" style="margin-top:6px;">${Object.entries(v).map(([k2,v2])=>row(lbl(k2),v2)).join('')}</table></div>`;
+      return `<p style="font-size:13px;margin-bottom:4px;"><strong>${names[k]||lbl(k)}:</strong> ${v}</p>`;
+    }).join('');
+  }
+  return `<table class="kv-table">${Object.entries(data).map(([k,v])=>row(lbl(k),typeof v==='object'?JSON.stringify(v):v)).join('')}</table>`;
+}
+
+function toggleCollapse(id,hdr) {
+  const b=document.getElementById(id); if(!b)return;
+  b.classList.toggle('open');
+  const ch=hdr.querySelector('.chevron'); if(ch) ch.classList.toggle('open');
+}
+
+function openEmailModal(sessId) {
+  const user=getCurrentUser();
+  // Pre-fill email from user account
+  document.getElementById('email-to').value=user?.email||'';
+  const sess=(DB.get('sessions')||[]).find(s=>s.id===sessId);
+  const stations=DB.get('stations')||[];
+  // Build checkboxes: general items first, then per completed station
+  let html='<div class="form-check"><input type="checkbox" id="ec-full" checked><label for="ec-full">Full Results Summary</label></div>';
+  html+='<div class="form-check"><input type="checkbox" id="ec-cert" checked><label for="ec-cert">Medical Certificate</label></div>';
+  if(sess)(sess.stationStatuses||[]).filter(s=>s.status==='done'&&s.stationId!=='st15').forEach(ss=>{
+    const st=stations.find(s2=>s2.id===ss.stationId); if(!st)return;
+    html+=`<div class="form-check"><input type="checkbox" id="ec-${ss.stationId}" checked><label for="ec-${ss.stationId}">${st.name} Report</label></div>`;
+  });
+  document.getElementById('email-checks').innerHTML=html;
+  // Clear any previous error
+  const existingErr=document.getElementById('email-modal-err');
+  if(existingErr) existingErr.remove();
+  document.getElementById('email-modal').classList.add('open');
+  document.getElementById('send-email-btn').onclick=()=>sendEmailRequest(sessId);
+}
+
+function sendEmailRequest(sessId) {
+  const emailTo=document.getElementById('email-to').value.trim();
+  // Validate email
+  if(!emailTo||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTo)){
+    showToast('Please enter a valid email address.','error'); return;
+  }
+  // Validate at least one item selected
+  const checks=[...document.querySelectorAll('#email-checks input[type="checkbox"]')];
+  if(!checks.some(c=>c.checked)){
+    showToast('Please select at least one item to include in the email.','error'); return;
+  }
+  const selected=checks.filter(c=>c.checked).map(c=>c.id.replace('ec-',''));
+  logAudit(currentUser.id,'patient','EMAIL_RESULTS_REQUEST',
+    'Patient requested results email to '+emailTo+' for session '+sessId+'. Items: '+selected.join(', '));
+  document.getElementById('email-modal').classList.remove('open');
+  showToast('Email queued. You will receive your documents at '+emailTo+' shortly.','success');
+}
+
+// ===== QR CODE =====
+function renderQR() {
+  currentPatient=getCurrentPatient();
+  const el=document.getElementById('qr-content');
+  if (!currentPatient?.qrCode) { el.innerHTML='<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">QR code not yet generated.</div>'; return; }
+  const qrStr=currentPatient.qrCode;
+  let cells='';
+  for(let i=0;i<64;i++) cells+=`<div class="qr-cell ${qrStr.charCodeAt(i%qrStr.length)%3===0?'light':''}"></div>`;
+  el.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
+    <div class="qr-display">
+      <div class="qr-grid">${cells}</div>
+      <div class="qr-code-text">${qrStr}</div>
+      <div style="font-weight:600;font-size:14px;">${currentPatient.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${formatDate(new Date().toISOString())}</div>
+    </div>
+    <button class="btn btn-secondary" onclick="alert('QR downloaded.')">&#11015; Download QR</button>
+  </div>`;
+}
+
+// ===== FEEDBACK =====
+function renderFeedback() {
+  currentPatient=getCurrentPatient();
+  const sessions=DB.get('sessions')||[];
+  const feedback=DB.get('feedback')||[];
+  const completed=sessions.filter(s=>s.patientId===currentPatient.id&&s.status==='completed');
+  const pending=completed.find(s=>!feedback.find(f=>f.sessionId===s.id));
+  const el=document.getElementById('feedback-content');
+  if (!pending) {
+    el.innerHTML=completed.length
+      ?'<div class="alert alert-success">Thank you! Feedback submitted for all completed sessions.</div>'
+      :'<div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">No completed APE sessions yet.</div>';
+    return;
+  }
+  const pkg=(DB.get('packages')||[]).find(p=>p.id===pending.packageId);
+  const starRow=(name,lbl)=>`<div class="form-group"><label>${lbl}</label><div class="star-rating">${[5,4,3,2,1].map(n=>`<input type="radio" name="${name}" id="${name}${n}" value="${n}"><label for="${name}${n}">&#9733;</label>`).join('')}</div></div>`;
+  el.innerHTML=`<div class="card" style="max-width:560px;">
+    <div class="card-header"><span class="card-title">Rate Your Experience</span></div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Session: ${formatDate(pending.completedAt)} — ${pkg?.name||'APE'}</p>
+    <div class="form-row">${starRow('staff-r','Staff Rating')}${starRow('sys-r','System Rating')}</div>
+    <label style="margin-bottom:10px;display:block;">Category Ratings</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      ${['Courtesy','Speed','Clarity','Queue System'].map(cat=>`<div>
+        <label style="margin-bottom:4px;">${cat}</label>
+        <div class="star-rating">${[5,4,3,2,1].map(n=>`<input type="radio" name="cat-${cat}" id="cat${cat}${n}" value="${n}"><label for="cat${cat}${n}">&#9733;</label>`).join('')}</div>
+      </div>`).join('')}
+    </div>
+    <div class="form-group"><label>Comment (Optional)</label><textarea id="fb-comment" rows="3" placeholder="Share your experience..."></textarea></div>
+    <button class="btn btn-primary" onclick="submitFeedback('${pending.id}')">Submit Feedback</button>
+  </div>`;
+}
+
+function submitFeedback(sessionId) {
+  const sr=document.querySelector('input[name="staff-r"]:checked')?.value;
+  const sysr=document.querySelector('input[name="sys-r"]:checked')?.value;
+  if(!sr||!sysr){showToast('Please rate both Staff and System.','error');return;}
+  const getcat=n=>parseInt(document.querySelector(`input[name="cat-${n}"]:checked`)?.value||3);
+  const feedback=DB.get('feedback')||[];
+  feedback.push({id:genId('fb'),sessionId,patientId:currentPatient.id,staffRating:parseInt(sr),systemRating:parseInt(sysr),
+    categories:{courtesy:getcat('Courtesy'),speed:getcat('Speed'),clarity:getcat('Clarity'),queueSystem:getcat('Queue System')},
+    comment:document.getElementById('fb-comment').value.trim(),submittedAt:new Date().toISOString()});
+  DB.set('feedback',feedback);
+  logAudit(currentUser.id,'patient','FEEDBACK_SUBMIT','Patient '+currentPatient.id+' submitted feedback for session '+sessionId);
+  showToast('Thank you for your feedback!','success');
+  renderFeedback();
+}
+
+// ===== CONSENT =====
+function renderConsent() {
+  currentPatient=getCurrentPatient();
+  const cur=getConsentCurrentVersion();
+  const signed=currentPatient.consentSignedVersion||'None';
+  const ok=signed===cur;
+  document.getElementById('consent-content').innerHTML=`<div class="card" style="max-width:480px;">
+    <div class="card-header"><span class="card-title">Consent Status</span></div>
+    <table class="kv-table" style="margin-bottom:20px;">
+      <tr><td style="color:var(--text-muted);font-size:12px;width:50%;padding:8px 0;">Current Version</td><td style="font-weight:700;padding:8px 0 8px 8px;">${cur}</td></tr>
+      <tr><td style="color:var(--text-muted);font-size:12px;padding:8px 0;">Your Signed Version</td><td style="font-weight:700;padding:8px 0 8px 8px;">${signed}</td></tr>
+      <tr><td style="color:var(--text-muted);font-size:12px;padding:8px 0;">Status</td><td style="padding:8px 0 8px 8px;"><span class="badge ${ok?'badge-success':'badge-error'}">${ok?'Consent is Current':'Re-signature Required'}</span></td></tr>
+    </table>
+    ${!ok?'<button class="btn btn-primary" onclick="openConsentModal()">Review and Sign</button>':'<p style="font-size:13px;color:var(--text-muted);">Your consent is up to date. No action required.</p>'}
+  </div>`;
+}
+
+function openConsentModal(){
+  document.getElementById('resign-dpa').checked=false;
+  document.getElementById('resign-ape').checked=false;
+  document.getElementById('resign-error').style.display='none';
+  document.getElementById('consent-resign-modal').classList.add('open');
+}
+
+document.getElementById('resign-submit').addEventListener('click',function(){
+  const dpa=document.getElementById('resign-dpa').checked;
+  const ape=document.getElementById('resign-ape').checked;
+  const err=document.getElementById('resign-error');
+  if(!dpa||!ape){err.textContent='You must agree to both consents.';err.style.display='flex';return;}
+  const patients=DB.get('patients')||[];
+  const idx=patients.findIndex(p=>p.id===currentPatient.id);
+  patients[idx].consentSignedVersion=getConsentCurrentVersion();
+  DB.set('patients',patients); currentPatient=patients[idx];
+  logAudit(currentUser.id,'patient','CONSENT_SIGN','Patient re-signed consent '+getConsentCurrentVersion());
+  document.getElementById('consent-resign-modal').classList.remove('open');
+  showToast('Consent updated successfully.','success');
+  renderConsent();
+});
+
+init();
+</script>
+</body>
+</html>
