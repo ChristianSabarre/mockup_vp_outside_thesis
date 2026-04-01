@@ -127,6 +127,8 @@ document.querySelectorAll('.nav-link').forEach(link => {
     this.classList.add('active');
     document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
     document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+    document.querySelector('.sidebar').classList.remove('open');
+    document.querySelector('.sidebar-overlay').classList.remove('open');
     // Refresh queue whenever the scan tab becomes visible
     if (this.dataset.tab === 'scan') renderQueuePanel();
   });

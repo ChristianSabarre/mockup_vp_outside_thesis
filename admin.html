@@ -8,6 +8,7 @@
 </head>
 <body>
 <div class="topnav">
+  <button class="hamburger-btn" onclick="document.querySelector('.sidebar').classList.toggle('open');document.querySelector('.sidebar-overlay').classList.toggle('open')" aria-label="Menu">&#9776;</button>
   <span class="topnav-brand">VitalPass</span>
   <div class="topnav-user">
     <span class="topnav-role" style="background:#475569;">Admin</span>
@@ -16,6 +17,7 @@
   </div>
 </div>
 <div class="app-layout">
+  <div class="sidebar-overlay" onclick="document.querySelector('.sidebar').classList.remove('open');this.classList.remove('open')"></div>
   <div class="sidebar">
     <nav>
       <a href="#" class="active nav-link" data-tab="dashboard"><span class="nav-icon">&#9781;</span> Dashboard</a>
@@ -247,6 +249,8 @@ document.querySelectorAll('.nav-link').forEach(l => l.addEventListener('click', 
   document.querySelectorAll('.nav-link').forEach(x => x.classList.remove('active')); this.classList.add('active');
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
   document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+  document.querySelector('.sidebar').classList.remove('open');
+  document.querySelector('.sidebar-overlay').classList.remove('open');
 }));
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
